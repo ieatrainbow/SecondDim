@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{2F6C1B7E-9A4D-4C3B-8E5A-1D2F3A4B5C6D}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>SecondDim</RootNamespace>
+    <AssemblyName>SecondDim</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <ApplicationIcon>assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>src\app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="src\Activity.cs" />
+    <Compile Include="src\AppIcon.cs" />
+    <Compile Include="src\AssemblyInfo.cs" />
+    <Compile Include="src\DarkButton.cs" />
+    <Compile Include="src\DarkCheckBox.cs" />
+    <Compile Include="src\DarkMenuRenderer.cs" />
+    <Compile Include="src\DarkNumberBox.cs" />
+    <Compile Include="src\DarkSelect.cs" />
+    <Compile Include="src\DarkSlider.cs" />
+    <Compile Include="src\DarkTitleBar.cs" />
+    <Compile Include="src\Engine.cs" />
+    <Compile Include="src\Loc.cs" />
+    <Compile Include="src\MainForm.cs" />
+    <Compile Include="src\Monitors.cs" />
+    <Compile Include="src\Native.cs" />
+    <Compile Include="src\Program.cs" />
+    <Compile Include="src\Settings.cs" />
+    <Compile Include="src\Theme.cs" />
+    <Compile Include="src\TrayContext.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="assets\app.ico" />
+    <None Include="src\app.manifest" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

@@ -1,0 +1,21 @@
+# Сборка
+dist/
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# JetBrains
+.idea/
+*.sln.iml
+
+# Прочее
+*.pdb
+*.log
+Thumbs.db
+Desktop.ini

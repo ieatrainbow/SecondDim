@@ -1,0 +1,250 @@
+using System;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using Microsoft.Win32;
+
+namespace SecondDim
+{
+    [DataContract]
+    internal sealed class Settings
+    {
+        [DataMember] public string MonitorDeviceId = "";
+        [DataMember] public int BasePercent = 35;
+        [DataMember] public int DimPercent = 15;
+        [DataMember] public int IdleSeconds = 120;
+        [DataMember] public int RampMs = 2000;
+        [DataMember] public bool Autostart;
+        [DataMember] public bool StartMinimized;
+        [DataMember] public string Language = "ru";
+
+        public static string Folder
+        {
+            get
+            {
+                return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SecondDim");
+            }
+        }
+
+        public static string FilePath
+        {
+            get { return Path.Combine(Folder, "settings.json"); }
+        }
+
+        // Переносит настройки из папок Dimly и MonitorDim.
+        public static void Migrate()
+        {
+            try
+            {
+                string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                string[] legacyNames = { "Dimly", "MonitorDim" };
+                for (int i = 0; i < legacyNames.Length; i++)
+                {
+                    string oldFolder = Path.Combine(roaming, legacyNames[i]);
+                    if (!Directory.Exists(oldFolder)) continue;
+
+                    if (!Directory.Exists(Folder))
+                    {
+                        Directory.Move(oldFolder, Folder);
+                        return;
+                    }
+
+                    string oldFile = Path.Combine(oldFolder, "settings.json");
+                    if (!File.Exists(FilePath) && File.Exists(oldFile))
+                    {
+                        File.Copy(oldFile, FilePath, false);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+
+        public static Settings Load()
+        {
+            try
+            {
+                if (!File.Exists(FilePath)) return new Settings();
+                DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+                using (FileStream fs = File.OpenRead(FilePath))
+                {
+                    // Пропускаем метку BOM, если файл сохранён сторонним редактором.
+                    if (fs.Length >= 3)
+                    {
+                        int b1 = fs.ReadByte();
+                        int b2 = fs.ReadByte();
+                        int b3 = fs.ReadByte();
+                        if (!(b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)) fs.Position = 0;
+                    }
+                    Settings s = (Settings)ser.ReadObject(fs);
+                    if (s == null) return new Settings();
+                    s.Normalize();
+                    return s;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+                return new Settings();
+            }
+        }
+
+        void Normalize()
+        {
+            if (BasePercent < 1) BasePercent = 1;
+            if (BasePercent > 100) BasePercent = 100;
+            if (DimPercent < 0) DimPercent = 0;
+            if (DimPercent >= BasePercent) DimPercent = Math.Max(0, BasePercent - 1);
+            if (IdleSeconds < 5) IdleSeconds = 5;
+            if (RampMs < 0) RampMs = 0;
+            if (RampMs > 10000) RampMs = 10000;
+            if (Language != "en") Language = "ru";
+            if (MonitorDeviceId == null) MonitorDeviceId = "";
+        }
+
+        public void Save()
+        {
+            try
+            {
+                Normalize();
+                Directory.CreateDirectory(Folder);
+                DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+                string tmp = FilePath + ".tmp";
+                using (FileStream fs = File.Create(tmp))
+                {
+                    ser.WriteObject(fs, this);
+                }
+                if (File.Exists(FilePath)) File.Delete(FilePath);
+                File.Move(tmp, FilePath);
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+    }
+
+    internal static class Autostart
+    {
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        const string ValueName = "SecondDim";
+        static readonly string[] LegacyValueNames = { "Dimly", "MonitorDim" };
+
+        public static bool IsEnabled()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, false))
+                {
+                    if (key == null) return false;
+                    return key.GetValue(ValueName) != null;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+                return false;
+            }
+        }
+
+        public static void Apply(bool enabled, bool startMinimized)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (key == null) return;
+                    if (enabled)
+                    {
+                        string exe = System.Windows.Forms.Application.ExecutablePath;
+                        string command = "\"" + exe + "\"";
+                        if (startMinimized) command += " --tray";
+                        key.SetValue(ValueName, command, RegistryValueKind.String);
+                    }
+                    else
+                    {
+                        key.DeleteValue(ValueName, false);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+
+        public static bool RemoveLegacy()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true))
+                {
+                    if (key == null) return false;
+                    bool removed = false;
+                    for (int i = 0; i < LegacyValueNames.Length; i++)
+                    {
+                        string name = LegacyValueNames[i];
+                        if (key.GetValue(name) == null) continue;
+                        key.DeleteValue(name, false);
+                        Log.Write("removed legacy autostart value " + name);
+                        removed = true;
+                    }
+                    return removed;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+                return false;
+            }
+        }
+    }
+
+    internal static class Log
+    {
+        static readonly object gate = new object();
+        static string path;
+
+        public static string FilePath
+        {
+            get
+            {
+                if (path == null)
+                {
+                    path = Path.Combine(Settings.Folder, "app.log");
+                }
+                return path;
+            }
+        }
+
+        public static void Write(string message)
+        {
+            try
+            {
+                lock (gate)
+                {
+                    Directory.CreateDirectory(Settings.Folder);
+                    string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + Environment.NewLine;
+                    FileInfo fi = new FileInfo(FilePath);
+                    if (fi.Exists && fi.Length > 262144)
+                    {
+                        string old = FilePath + ".old";
+                        if (File.Exists(old)) File.Delete(old);
+                        File.Move(FilePath, old);
+                    }
+                    File.AppendAllText(FilePath, line);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        public static void Write(Exception ex)
+        {
+            Write(ex.ToString());
+        }
+    }
+}

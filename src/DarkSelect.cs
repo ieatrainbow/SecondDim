@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace SecondDim
+{
+    internal sealed class DarkSelect : Control
+    {
+        readonly ToolStripDropDown drop = new ToolStripDropDown();
+        readonly List<string> items = new List<string>();
+        int selected = -1;
+        bool hover;
+        bool opened;
+
+        public event EventHandler SelectionChanged;
+
+        public DarkSelect()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            Font = Theme.Body;
+            Height = 30;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+
+            drop.AutoSize = true;
+            drop.Padding = new Padding(4);
+            drop.Font = Theme.Body;
+            drop.Renderer = new DarkMenuRenderer();
+            drop.Closed += delegate
+            {
+                opened = false;
+                Invalidate();
+            };
+        }
+
+        public int SelectedIndex
+        {
+            get { return selected; }
+            set
+            {
+                if (value < -1) value = -1;
+                if (value >= items.Count) value = items.Count - 1;
+                bool changed = selected != value;
+                selected = value;
+                Invalidate();
+                if (changed)
+                {
+                    EventHandler handler = SelectionChanged;
+                    if (handler != null) handler(this, EventArgs.Empty);
+                }
+            }
+        }
+
+        public string SelectedText
+        {
+            get
+            {
+                if (selected < 0 || selected >= items.Count) return "";
+                return items[selected];
+            }
+        }
+
+        public void SetItems(List<string> labels)
+        {
+            items.Clear();
+            items.AddRange(labels);
+            if (selected >= items.Count) selected = items.Count - 1;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+            Color border = (hover || opened) ? Theme.BorderHover : Theme.Border;
+            Theme.DrawField(g, rect, Theme.Surface, border);
+
+            Rectangle textRect = new Rectangle(10, 2, Width - 34, Height - 4);
+            TextRenderer.DrawText(g, SelectedText, Font, textRect, Theme.Text,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+
+            float cx = Width - 15f;
+            float cy = Height / 2f;
+            Color arrow = hover || opened ? Theme.Text : Theme.Muted;
+            using (Pen pen = new Pen(arrow, 1.6f))
+            {
+                pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                g.DrawLines(pen, new PointF[]
+                {
+                    new PointF(cx - 4f, cy - 2f),
+                    new PointF(cx, cy + 2f),
+                    new PointF(cx + 4f, cy - 2f)
+                });
+            }
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left) ShowDropDown();
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter || e.KeyCode == Keys.Down)
+            {
+                ShowDropDown();
+                e.Handled = true;
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnGotFocus(EventArgs e)
+        {
+            Invalidate();
+            base.OnGotFocus(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            Invalidate();
+            base.OnLostFocus(e);
+        }
+
+        void ShowDropDown()
+        {
+            drop.Items.Clear();
+
+            int width = Width;
+            for (int i = 0; i < items.Count; i++)
+            {
+                ToolStripMenuItem item = new ToolStripMenuItem(items[i]);
+                item.Tag = i;
+                item.Checked = i == selected;
+                item.Click += delegate(object sender, EventArgs e)
+                {
+                    ToolStripMenuItem menuItem = (ToolStripMenuItem)sender;
+                    SelectedIndex = (int)menuItem.Tag;
+                };
+                drop.Items.Add(item);
+                width = Math.Max(width, item.GetPreferredSize(Size.Empty).Width + 32);
+            }
+
+            drop.MinimumSize = new Size(width, 0);
+            drop.Show(this, new Point(0, Height + 4));
+            opened = true;
+            Invalidate();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) drop.Dispose();
+            base.Dispose(disposing);
+        }
+    }
+}

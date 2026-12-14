@@ -1,0 +1,233 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace SecondDim
+{
+    internal sealed class DarkSlider : Control
+    {
+        const int Pad = 11;
+        const float ThumbRadius = 7.5f;
+
+        int min;
+        int max = 100;
+        int val;
+        int step = 1;
+        bool dragging;
+        bool hover;
+
+        public event EventHandler ValueChanged;
+
+        public DarkSlider()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            Font = Theme.Body;
+            TabStop = true;
+            Height = 26;
+        }
+
+        public int Minimum
+        {
+            get { return min; }
+            set { min = value; if (max < min) max = min; ClampValue(); Invalidate(); }
+        }
+
+        public int Maximum
+        {
+            get { return max; }
+            set { max = value; if (min > max) min = max; ClampValue(); Invalidate(); }
+        }
+
+        public int SmallChange
+        {
+            get { return step; }
+            set { if (value > 0) step = value; }
+        }
+
+        // Квадратичная шкала: удобнее для больших диапазонов (секунды простоя).
+        public bool SoftScale;
+
+        public int Value
+        {
+            get { return val; }
+            set
+            {
+                int clamped = value;
+                if (clamped < min) clamped = min;
+                if (clamped > max) clamped = max;
+                if (clamped == val) return;
+                val = clamped;
+                Invalidate();
+                EventHandler handler = ValueChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        void ClampValue()
+        {
+            int clamped = val;
+            if (clamped < min) clamped = min;
+            if (clamped > max) clamped = max;
+            if (clamped != val)
+            {
+                val = clamped;
+                EventHandler handler = ValueChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        float PositionOf(int value)
+        {
+            if (max <= min) return Pad;
+            float ratio = (float)(value - min) / (max - min);
+            if (SoftScale) ratio = (float)Math.Sqrt(ratio);
+            return Pad + ratio * (Width - Pad * 2);
+        }
+
+        int ValueAt(float x)
+        {
+            float usable = Width - Pad * 2;
+            if (usable <= 0) return min;
+            float ratio = (x - Pad) / usable;
+            if (ratio < 0f) ratio = 0f;
+            if (ratio > 1f) ratio = 1f;
+            if (SoftScale) ratio = ratio * ratio;
+            return min + (int)Math.Round(ratio * (max - min));
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            float y = Height / 2f;
+            float x1 = Pad;
+            float x2 = Width - Pad;
+            float thumbX = PositionOf(val);
+
+            using (Pen track = new Pen(Theme.Border, 4f))
+            {
+                track.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                track.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                g.DrawLine(track, x1, y, x2, y);
+            }
+
+            if (thumbX > x1)
+            {
+                using (Pen filled = new Pen(Theme.Accent, 4f))
+                {
+                    filled.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                    filled.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                    g.DrawLine(filled, x1, y, thumbX, y);
+                }
+            }
+
+            float radius = ThumbRadius + (hover || dragging ? 1f : 0f);
+            RectangleF thumb = new RectangleF(thumbX - radius, y - radius, radius * 2, radius * 2);
+            using (SolidBrush brush = new SolidBrush(Theme.Accent))
+            {
+                g.FillEllipse(brush, thumb);
+            }
+            using (Pen ring = new Pen(dragging ? Theme.Text : Theme.AccentPressed, 1.4f))
+            {
+                g.DrawEllipse(ring, thumb);
+            }
+        }
+
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            if (e.Button == MouseButtons.Left)
+            {
+                Focus();
+                float thumbX = PositionOf(val);
+                if (Math.Abs(e.X - thumbX) > ThumbRadius + 3)
+                {
+                    Value = ValueAt(e.X);
+                }
+                dragging = true;
+                Capture = true;
+                Invalidate();
+            }
+            base.OnMouseDown(e);
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            if (dragging)
+            {
+                Value = ValueAt(e.X);
+            }
+            base.OnMouseMove(e);
+        }
+
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            if (dragging)
+            {
+                dragging = false;
+                Capture = false;
+                Value = ValueAt(e.X);
+                Invalidate();
+            }
+            base.OnMouseUp(e);
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e)
+        {
+            Value = val + (e.Delta > 0 ? step : -step);
+            base.OnMouseWheel(e);
+        }
+
+        protected override bool IsInputKey(Keys keyData)
+        {
+            if (keyData == Keys.Left || keyData == Keys.Right || keyData == Keys.Up || keyData == Keys.Down)
+            {
+                return true;
+            }
+            return base.IsInputKey(keyData);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            switch (e.KeyCode)
+            {
+                case Keys.Left:
+                case Keys.Down:
+                    Value = val - step;
+                    e.Handled = true;
+                    break;
+                case Keys.Right:
+                case Keys.Up:
+                    Value = val + step;
+                    e.Handled = true;
+                    break;
+                case Keys.Home:
+                    Value = min;
+                    e.Handled = true;
+                    break;
+                case Keys.End:
+                    Value = max;
+                    e.Handled = true;
+                    break;
+            }
+            base.OnKeyDown(e);
+        }
+    }
+}

@@ -1,0 +1,134 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+
+namespace SecondDim
+{
+    internal sealed class DarkCheckBox : Control
+    {
+        bool hover;
+        bool focused;
+        bool isChecked;
+
+        public event EventHandler CheckedChanged;
+
+        public DarkCheckBox()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                     ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
+                     ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            ForeColor = Theme.Text;
+            Font = Theme.Body;
+            Cursor = Cursors.Hand;
+            TabStop = true;
+        }
+
+        public bool Checked
+        {
+            get { return isChecked; }
+            set
+            {
+                if (isChecked == value) return;
+                isChecked = value;
+                Invalidate();
+                EventHandler handler = CheckedChanged;
+                if (handler != null) handler(this, EventArgs.Empty);
+            }
+        }
+
+        public override Size GetPreferredSize(Size proposedSize)
+        {
+            Size text = TextRenderer.MeasureText(Text, Font);
+            return new Size(text.Width + 32, 22);
+        }
+
+        protected override void OnTextChanged(EventArgs e)
+        {
+            base.OnTextChanged(e);
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+
+            int size = 18;
+            float y = (Height - size) / 2f;
+            RectangleF box = new RectangleF(0.5f, y + 0.5f, size - 1f, size - 1f);
+
+            Color fill = isChecked ? Theme.Accent : Theme.Surface;
+            Color border = isChecked ? Theme.Accent : (hover ? Theme.BorderHover : Theme.Border);
+            if (focused && !isChecked) border = Theme.BorderHover;
+
+            Theme.FillRoundRect(g, box, 5f, fill);
+            Theme.StrokeRoundRect(g, box, 4.5f, border);
+
+            if (isChecked)
+            {
+                using (Pen pen = new Pen(Theme.AccentText, 2f))
+                {
+                    pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                    pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                    PointF[] points = new PointF[]
+                    {
+                        new PointF(5f, y + 9.5f),
+                        new PointF(8f, y + 12.5f),
+                        new PointF(13.5f, y + 6f)
+                    };
+                    g.DrawLines(pen, points);
+                }
+            }
+
+            Rectangle textRect = new Rectangle(26, 0, Width - 26, Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, Theme.Text,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        }
+
+        protected override void OnMouseEnter(EventArgs e)
+        {
+            hover = true;
+            Invalidate();
+            base.OnMouseEnter(e);
+        }
+
+        protected override void OnMouseLeave(EventArgs e)
+        {
+            hover = false;
+            Invalidate();
+            base.OnMouseLeave(e);
+        }
+
+        protected override void OnClick(EventArgs e)
+        {
+            base.OnClick(e);
+            Focus();
+            Checked = !Checked;
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space)
+            {
+                Checked = !Checked;
+                e.Handled = true;
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void OnGotFocus(EventArgs e)
+        {
+            focused = true;
+            Invalidate();
+            base.OnGotFocus(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            focused = false;
+            Invalidate();
+            base.OnLostFocus(e);
+        }
+    }
+}
