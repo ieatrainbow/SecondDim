@@ -430,16 +430,45 @@ namespace SecondDim
         {
             if (loading) return;
             settings.Autostart = checkAutostart.Checked;
+            if (!Autostart.Apply(settings.Autostart, settings.StartMinimized))
+            {
+                settings.Autostart = Autostart.IsEnabled();
+                SetCheckedSilently(checkAutostart, settings.Autostart);
+                ShowAutostartError();
+            }
             SaveNow();
-            Autostart.Apply(settings.Autostart, settings.StartMinimized);
         }
 
         void StartMinChanged(object sender, EventArgs e)
         {
             if (loading) return;
             settings.StartMinimized = checkStartMin.Checked;
+            if (settings.Autostart && !Autostart.Apply(true, settings.StartMinimized))
+            {
+                settings.StartMinimized = Autostart.ReadStartMinimized();
+                SetCheckedSilently(checkStartMin, settings.StartMinimized);
+                if (!Autostart.IsEnabled())
+                {
+                    settings.Autostart = false;
+                    SetCheckedSilently(checkAutostart, false);
+                }
+                ShowAutostartError();
+            }
             SaveNow();
-            if (settings.Autostart) Autostart.Apply(true, settings.StartMinimized);
+        }
+
+        void SetCheckedSilently(DarkCheckBox box, bool value)
+        {
+            bool prev = loading;
+            loading = true;
+            try { box.Checked = value; }
+            finally { loading = prev; }
+        }
+
+        void ShowAutostartError()
+        {
+            MessageBox.Show(this, Loc.T("error.autostart"), "SecondDim",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
 
         void AutomationChanged(object sender, EventArgs e)

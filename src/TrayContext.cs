@@ -94,7 +94,6 @@ namespace SecondDim
             ApplyMenuLanguage();
             UpdateTray();
 
-            Autostart.Apply(settings.Autostart, settings.StartMinimized);
             Log.Write("started, hidden=" + startHidden);
 
             if (!startHidden) ShowForm();

@@ -26,7 +26,7 @@ Dark theme. Settings are saved automatically. There is no "Save" button.
 | Base brightness | Brightness as a DDC/CI percentage, 1 to 100%. Set with the slider or the number field |
 | Dimmed brightness | Brightness after dimming, 0% to base minus 1%. Set with the slider or the number field |
 | Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
-| Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
+| Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At launch, the registry path is checked against the current exe and updated if needed. If the entry cannot be changed, the check box is cleared |
 | Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
 | Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
 | About | The "i" button opens a short description of the app |

@@ -46,6 +46,17 @@ namespace SecondDim
                     settings.Save();
                 }
 
+                // Сверяем автозапуск с текущим путём к exe: файл мог переехать.
+                if (!Autostart.Apply(settings.Autostart, settings.StartMinimized))
+                {
+                    Log.Write("autostart apply failed");
+                    if (settings.Autostart)
+                    {
+                        settings.Autostart = false;
+                        settings.Save();
+                    }
+                }
+
                 try
                 {
                     using (TrayContext context = new TrayContext(settings, startHidden))

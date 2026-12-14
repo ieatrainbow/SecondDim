@@ -225,19 +225,60 @@ namespace SecondDim
             }
         }
 
-        public static void Apply(bool enabled, bool startMinimized)
+        static string BuildCommand(bool startMinimized)
+        {
+            string command = "\"" + System.Windows.Forms.Application.ExecutablePath + "\"";
+            if (startMinimized) command += " --tray";
+            return command;
+        }
+
+        public static bool IsCurrent(bool enabled, bool startMinimized)
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, false))
+                {
+                    object raw = key == null ? null : key.GetValue(ValueName);
+                    if (!enabled) return raw == null;
+                    string value = raw as string;
+                    return value != null &&
+                        string.Equals(value, BuildCommand(startMinimized), StringComparison.OrdinalIgnoreCase);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+                return false;
+            }
+        }
+
+        public static bool ReadStartMinimized()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, false))
+                {
+                    string value = key == null ? null : key.GetValue(ValueName) as string;
+                    return value != null && value.IndexOf("--tray", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+                return false;
+            }
+        }
+
+        public static bool Apply(bool enabled, bool startMinimized)
         {
             try
             {
                 using (RegistryKey key = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (key == null) return;
+                    if (key == null) return false;
                     if (enabled)
                     {
-                        string exe = System.Windows.Forms.Application.ExecutablePath;
-                        string command = "\"" + exe + "\"";
-                        if (startMinimized) command += " --tray";
-                        key.SetValue(ValueName, command, RegistryValueKind.String);
+                        key.SetValue(ValueName, BuildCommand(startMinimized), RegistryValueKind.String);
                     }
                     else
                     {
@@ -249,6 +290,7 @@ namespace SecondDim
             {
                 Log.Write(ex);
             }
+            return IsCurrent(enabled, startMinimized);
         }
 
         public static bool RemoveLegacy()
