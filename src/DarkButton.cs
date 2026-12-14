@@ -94,16 +94,26 @@ namespace SecondDim
             base.OnLostFocus(e);
         }
 
+        public void PerformClick()
+        {
+            if (Enabled) OnClick(EventArgs.Empty);
+        }
+
         protected override void OnKeyDown(KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
             {
-                if (Enabled) OnClick(EventArgs.Empty);
+                PerformClick();
                 e.Handled = true;
                 e.SuppressKeyPress = true;
                 return;
             }
             base.OnKeyDown(e);
+        }
+
+        protected override AccessibleObject CreateAccessibilityInstance()
+        {
+            return new ButtonAccessibleObject(this);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -178,6 +188,21 @@ namespace SecondDim
                 g.DrawLine(pen, x - 3.6f * scale, y - 0.6f * scale, x, y);
                 g.DrawLine(pen, x, y, x - 0.6f * scale, y + 3.6f * scale);
             }
+        }
+    }
+
+    internal sealed class ButtonAccessibleObject : Control.ControlAccessibleObject
+    {
+        readonly DarkButton button;
+
+        public ButtonAccessibleObject(DarkButton owner) : base(owner)
+        {
+            button = owner;
+        }
+
+        public override void DoDefaultAction()
+        {
+            button.PerformClick();
         }
     }
 }
