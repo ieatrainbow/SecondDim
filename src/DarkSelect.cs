@@ -13,6 +13,9 @@ namespace SecondDim
         bool hover;
         bool opened;
         bool focused;
+        bool closeRequested;
+        // Один клик не должен одновременно закрывать и снова открывать список.
+        int suppressOpenUntil;
 
         public event EventHandler SelectionChanged;
 
@@ -32,11 +35,7 @@ namespace SecondDim
             drop.Padding = new Padding(4);
             drop.Font = Theme.Body;
             drop.Renderer = new DarkMenuRenderer();
-            drop.Closed += delegate
-            {
-                opened = false;
-                Invalidate();
-            };
+            drop.Closed += DropClosed;
         }
 
         public int SelectedIndex
@@ -124,18 +123,56 @@ namespace SecondDim
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left) ShowDropDown();
+            if (e.Button == MouseButtons.Left)
+            {
+                if (opened)
+                {
+                    // Повторный клик по полю закрывает список.
+                    closeRequested = true;
+                    suppressOpenUntil = 0;
+                    drop.Close();
+                    closeRequested = false;
+                    return;
+                }
+                if (unchecked(Environment.TickCount - suppressOpenUntil) < 0) return;
+                ShowDropDown();
+            }
             base.OnMouseDown(e);
         }
 
         protected override void OnKeyDown(KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter || e.KeyCode == Keys.Down)
+            if (opened)
+            {
+                if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter || e.KeyCode == Keys.Down)
+                {
+                    drop.Close();
+                    e.Handled = true;
+                }
+            }
+            else if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter || e.KeyCode == Keys.Down)
             {
                 ShowDropDown();
                 e.Handled = true;
             }
             base.OnKeyDown(e);
+        }
+
+        void DropClosed(object sender, ToolStripDropDownClosedEventArgs e)
+        {
+            if (IsDisposed) return;
+
+            bool overControl = IsHandleCreated && ClientRectangle.Contains(PointToClient(MousePosition));
+            bool mouseClick = Control.MouseButtons == MouseButtons.Left;
+            opened = false;
+            if (!closeRequested && overControl && mouseClick)
+            {
+                // Список закрылся от этого клика. Не открывать его повторно
+                // в обработчике того же нажатия.
+                suppressOpenUntil = Environment.TickCount + 300;
+            }
+            closeRequested = false;
+            Invalidate();
         }
 
         protected override void OnGotFocus(EventArgs e)
@@ -166,7 +203,7 @@ namespace SecondDim
 
         void ShowDropDown()
         {
-            if (!Enabled) return;
+            if (!Enabled || opened) return;
             drop.Items.Clear();
 
             int width = Width;
