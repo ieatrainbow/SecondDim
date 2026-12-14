@@ -53,6 +53,7 @@ namespace SecondDim
 
             DarkButton ok = new DarkButton();
             ok.Text = Loc.T("info.ok");
+            ok.AccessibleName = Loc.T("info.ok");
             ok.SetBounds(0, 0, buttonWidth, buttonHeight);
             ok.Click += delegate { Close(); };
 

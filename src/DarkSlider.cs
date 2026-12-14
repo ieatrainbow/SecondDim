@@ -15,6 +15,7 @@ namespace SecondDim
         int step = 1;
         bool dragging;
         bool hover;
+        bool focused;
 
         public event EventHandler ValueChanged;
 
@@ -27,6 +28,7 @@ namespace SecondDim
             Font = Theme.Body;
             TabStop = true;
             Height = 26;
+            AccessibleRole = AccessibleRole.Slider;
         }
 
         public int Minimum
@@ -145,7 +147,7 @@ namespace SecondDim
             {
                 g.FillEllipse(brush, thumb);
             }
-            using (Pen ring = new Pen(dragging ? Theme.Text : Theme.AccentPressed, 1.4f * scale))
+            using (Pen ring = new Pen(dragging || focused ? Theme.Text : Theme.AccentPressed, 1.4f * scale))
             {
                 g.DrawEllipse(ring, thumb);
             }
@@ -203,6 +205,31 @@ namespace SecondDim
             base.OnMouseLeave(e);
         }
 
+        protected override void OnGotFocus(EventArgs e)
+        {
+            focused = true;
+            Invalidate();
+            base.OnGotFocus(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            focused = false;
+            Invalidate();
+            base.OnLostFocus(e);
+        }
+
+        protected override AccessibleObject CreateAccessibilityInstance()
+        {
+            return new ValueAccessibleObject(this,
+                delegate { return Value.ToString(); },
+                delegate(string text)
+                {
+                    int parsed;
+                    if (int.TryParse(text, out parsed)) Value = parsed;
+                });
+        }
+
         protected override void OnMouseWheel(MouseEventArgs e)
         {
             Value = val + (e.Delta > 0 ? step : -step);
@@ -242,6 +269,25 @@ namespace SecondDim
                     break;
             }
             base.OnKeyDown(e);
+        }
+    }
+
+    internal sealed class ValueAccessibleObject : Control.ControlAccessibleObject
+    {
+        readonly Func<string> read;
+        readonly Action<string> write;
+
+        public ValueAccessibleObject(Control owner, Func<string> read, Action<string> write)
+            : base(owner)
+        {
+            this.read = read;
+            this.write = write;
+        }
+
+        public override string Value
+        {
+            get { return read(); }
+            set { if (write != null) write(value); }
         }
     }
 }

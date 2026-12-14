@@ -226,6 +226,7 @@ namespace SecondDim
             labelStatus.Font = Theme.Body;
             labelStatus.ForeColor = Theme.Text;
             labelStatus.BackColor = Color.Transparent;
+            labelStatus.AccessibleRole = AccessibleRole.Alert;
             labelStatus.SetBounds(padLeft, Dpi.System(260), Dpi.System(440), statusHeight);
 
             buttonInfo = new DarkButton();
@@ -268,6 +269,21 @@ namespace SecondDim
             Controls.Add(buttonLang);
             Controls.Add(buttonTest);
             Controls.Add(switchAutomation);
+
+            selectMonitor.TabIndex = 0;
+            buttonRefresh.TabIndex = 1;
+            sliderBase.TabIndex = 2;
+            numBase.TabIndex = 3;
+            sliderDim.TabIndex = 4;
+            numDim.TabIndex = 5;
+            sliderIdle.TabIndex = 6;
+            numIdle.TabIndex = 7;
+            checkAutostart.TabIndex = 8;
+            checkStartMin.TabIndex = 9;
+            buttonInfo.TabIndex = 10;
+            buttonLang.TabIndex = 11;
+            buttonTest.TabIndex = 12;
+            switchAutomation.TabIndex = 13;
 
             ResumeLayout(false);
         }
@@ -572,6 +588,20 @@ namespace SecondDim
             switchAutomation.Text = Loc.T("automation.label");
             switchAutomation.AccessibleName = Loc.T("automation.label");
             toolTip.SetToolTip(switchAutomation, Loc.T("automation.tooltip"));
+
+            selectMonitor.AccessibleName = Loc.T("monitor.label");
+            sliderBase.AccessibleName = Loc.T("base.label");
+            numBase.SetAccessibleLabel(Loc.T("base.label"));
+            sliderDim.AccessibleName = Loc.T("dim.label");
+            numDim.SetAccessibleLabel(Loc.T("dim.label"));
+            sliderIdle.AccessibleName = Loc.T("idle.label");
+            numIdle.SetAccessibleLabel(Loc.T("idle.label"));
+            checkAutostart.AccessibleName = Loc.T("autostart.check");
+            checkStartMin.AccessibleName = Loc.T("startmin.check");
+            buttonRefresh.AccessibleName = Loc.T("monitor.refresh");
+            buttonInfo.AccessibleName = Loc.T("info.tooltip");
+            buttonLang.AccessibleName = Loc.T(en ? "lang.to.ru" : "lang.to.en");
+            buttonTest.AccessibleName = Loc.T("test.button");
             UpdateAutomationSwitch();
 
             int previous = selectMonitor.SelectedIndex;

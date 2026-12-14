@@ -26,6 +26,8 @@ namespace SecondDim
                      ControlStyles.SupportsTransparentBackColor, true);
             BackColor = Color.Transparent;
             Height = 30;
+            TabStop = false;
+            AccessibleRole = AccessibleRole.Grouping;
 
             box.BorderStyle = BorderStyle.None;
             box.BackColor = Theme.Surface;
@@ -54,6 +56,12 @@ namespace SecondDim
         {
             get { return increment; }
             set { if (value > 0) increment = value; }
+        }
+
+        public void SetAccessibleLabel(string label)
+        {
+            AccessibleName = label;
+            box.AccessibleName = label;
         }
 
         public int Value

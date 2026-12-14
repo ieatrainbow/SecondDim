@@ -139,5 +139,12 @@ namespace SecondDim
             Invalidate();
             base.OnLostFocus(e);
         }
+
+        protected override AccessibleObject CreateAccessibilityInstance()
+        {
+            return new CheckAccessibleObject(this,
+                delegate { return Checked; },
+                delegate { Checked = !Checked; });
+        }
     }
 }

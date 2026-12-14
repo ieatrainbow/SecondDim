@@ -12,6 +12,7 @@ namespace SecondDim
         int selected = -1;
         bool hover;
         bool opened;
+        bool focused;
 
         public event EventHandler SelectionChanged;
 
@@ -25,6 +26,7 @@ namespace SecondDim
             Height = 30;
             Cursor = Cursors.Hand;
             TabStop = true;
+            AccessibleRole = AccessibleRole.ComboBox;
 
             drop.AutoSize = true;
             drop.Padding = new Padding(4);
@@ -78,7 +80,7 @@ namespace SecondDim
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            Color border = (hover || opened) ? Theme.BorderHover : Theme.Border;
+            Color border = (hover || opened || focused) ? Theme.BorderHover : Theme.Border;
             Theme.DrawField(g, rect, Theme.Surface, border);
 
             float scale = DeviceDpi / 96f;
@@ -91,7 +93,7 @@ namespace SecondDim
 
             float cx = Width - Dpi.Scale(this, 15f);
             float cy = Height / 2f;
-            Color arrow = hover || opened ? Theme.Text : Theme.Muted;
+            Color arrow = hover || opened || focused ? Theme.Text : Theme.Muted;
             using (Pen pen = new Pen(arrow, 1.6f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
@@ -137,14 +139,21 @@ namespace SecondDim
 
         protected override void OnGotFocus(EventArgs e)
         {
+            focused = true;
             Invalidate();
             base.OnGotFocus(e);
         }
 
         protected override void OnLostFocus(EventArgs e)
         {
+            focused = false;
             Invalidate();
             base.OnLostFocus(e);
+        }
+
+        protected override AccessibleObject CreateAccessibilityInstance()
+        {
+            return new ValueAccessibleObject(this, delegate { return SelectedText; }, null);
         }
 
         void ShowDropDown()

@@ -22,6 +22,7 @@ namespace SecondDim
             Font = Theme.Body;
             Cursor = Cursors.Hand;
             TabStop = true;
+            AccessibleRole = AccessibleRole.CheckButton;
         }
 
         public bool Checked
@@ -131,6 +132,41 @@ namespace SecondDim
             focused = false;
             Invalidate();
             base.OnLostFocus(e);
+        }
+
+        protected override AccessibleObject CreateAccessibilityInstance()
+        {
+            return new CheckAccessibleObject(this,
+                delegate { return Checked; },
+                delegate { Checked = !Checked; });
+        }
+    }
+
+    internal sealed class CheckAccessibleObject : Control.ControlAccessibleObject
+    {
+        readonly Func<bool> read;
+        readonly Action toggle;
+
+        public CheckAccessibleObject(Control owner, Func<bool> read, Action toggle)
+            : base(owner)
+        {
+            this.read = read;
+            this.toggle = toggle;
+        }
+
+        public override AccessibleStates State
+        {
+            get
+            {
+                AccessibleStates state = base.State;
+                if (read()) state |= AccessibleStates.Checked;
+                return state;
+            }
+        }
+
+        public override void DoDefaultAction()
+        {
+            toggle();
         }
     }
 }

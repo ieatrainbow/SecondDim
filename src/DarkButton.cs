@@ -10,6 +10,7 @@ namespace SecondDim
 
         bool hover;
         bool pressed;
+        bool focused;
 
         public bool DrawRefresh;
         public bool DrawInfo;
@@ -18,12 +19,14 @@ namespace SecondDim
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
                      ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
-                     ControlStyles.SupportsTransparentBackColor, true);
+                     ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
             BackColor = Color.Transparent;
             ForeColor = Theme.Text;
             Font = Theme.Body;
             Cursor = Cursors.Hand;
             Height = 30;
+            TabStop = true;
+            AccessibleRole = AccessibleRole.PushButton;
         }
 
         public override Size GetPreferredSize(Size proposedSize)
@@ -57,6 +60,7 @@ namespace SecondDim
         {
             if (e.Button == MouseButtons.Left)
             {
+                Focus();
                 pressed = true;
                 Invalidate();
             }
@@ -76,6 +80,32 @@ namespace SecondDim
             base.OnEnabledChanged(e);
         }
 
+        protected override void OnGotFocus(EventArgs e)
+        {
+            focused = true;
+            Invalidate();
+            base.OnGotFocus(e);
+        }
+
+        protected override void OnLostFocus(EventArgs e)
+        {
+            focused = false;
+            Invalidate();
+            base.OnLostFocus(e);
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
+            {
+                if (Enabled) OnClick(EventArgs.Empty);
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
+            }
+            base.OnKeyDown(e);
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -83,7 +113,7 @@ namespace SecondDim
 
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             Color fill = pressed ? Theme.SurfaceHover : (hover ? Theme.SurfaceHover : Theme.Surface);
-            Color border = hover || pressed ? Theme.BorderHover : Theme.Border;
+            Color border = focused ? Theme.Accent : (hover || pressed ? Theme.BorderHover : Theme.Border);
             Color text = Enabled ? Theme.Text : Theme.Muted;
 
             Theme.FillRoundRect(g, rect, Dpi.Scale(this, 7f), fill);

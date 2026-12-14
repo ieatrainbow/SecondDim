@@ -20,6 +20,8 @@ Download `SecondDim.exe` or build it with `build.cmd`. Run the file.
 
 Dark theme. Settings are saved automatically. There is no "Save" button. At high DPI, the interface scales with the Windows display scale.
 
+All elements are keyboard accessible. Tab moves the focus, arrow keys change slider values, Space toggles check boxes, and Space or Enter presses buttons.
+
 | Element | Description |
 | --- | --- |
 | Monitor | Selects the monitor to dim. The list shows the hardware code and resolution. The primary monitor is marked. The button on the right refreshes the list |
