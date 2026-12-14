@@ -177,6 +177,7 @@ namespace SecondDim
                 if (uiTimer != null) uiTimer.Dispose();
                 if (menu != null) menu.Dispose();
                 if (tray != null) tray.Dispose();
+                if (showEvent != null) showEvent.Dispose();
             }
             base.Dispose(disposing);
         }
