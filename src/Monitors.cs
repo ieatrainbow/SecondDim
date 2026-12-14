@@ -196,15 +196,13 @@ namespace SecondDim
 
                 if (rampMs <= 0 || !known)
                 {
-                    Native.SetVCPFeature(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, ToRaw(percent, max));
-                    return true;
+                    return WriteRaw(arr, ToRaw(percent, max));
                 }
 
                 int from = (int)Math.Round(100.0 * cur / max);
                 if (from == percent)
                 {
-                    Native.SetVCPFeature(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, ToRaw(percent, max));
-                    return true;
+                    return WriteRaw(arr, ToRaw(percent, max));
                 }
 
                 int steps = Math.Max(4, Math.Min(40, rampMs / 40));
@@ -212,7 +210,7 @@ namespace SecondDim
                 for (int i = 1; i <= steps; i++)
                 {
                     int value = (int)Math.Round(from + (percent - from) * (double)i / steps);
-                    Native.SetVCPFeature(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, ToRaw(value, max));
+                    if (!WriteRaw(arr, ToRaw(value, max))) return false;
                     int dueMs = (int)Math.Round((double)rampMs * i / steps);
                     int remain = dueMs - (int)sw.ElapsedMilliseconds;
                     if (remain > 0) System.Threading.Thread.Sleep(remain);
@@ -223,6 +221,11 @@ namespace SecondDim
             {
                 Close(arr, count);
             }
+        }
+
+        static bool WriteRaw(Native.PHYSICAL_MONITOR[] arr, uint value)
+        {
+            return Native.SetVCPFeature(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, value);
         }
 
         static uint ToRaw(int percent, uint maximum)
