@@ -24,7 +24,7 @@ namespace SecondDim
         int lastY;
         bool hasCursor;
         DateTime lastActivity = DateTime.Now;
-        int lastBrightness = -1;
+        volatile int lastBrightness = -1;
 
         public event EventHandler Changed;
         public event EventHandler<string> Error;
@@ -158,6 +158,11 @@ namespace SecondDim
             {
                 lastBrightness = value;
                 ClearError();
+            }
+            else
+            {
+                lastBrightness = -1;
+                RaiseError("error.ddc");
             }
             OnChanged();
             return value;
@@ -367,6 +372,11 @@ namespace SecondDim
                         lastBrightness = value;
                         ClearError();
                     }
+                    else
+                    {
+                        lastBrightness = -1;
+                        RaiseError("error.ddc");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -389,6 +399,8 @@ namespace SecondDim
 
         void RaiseError(string key)
         {
+            // После ошибки фактическая яркость неизвестна.
+            lastBrightness = -1;
             lastError = key;
             Log.Write("error " + key);
             EventHandler<string> handler = Error;
