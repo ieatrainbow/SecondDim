@@ -95,6 +95,7 @@ namespace SecondDim
 
             RestoreBeforeMonitorChange();
             ResetBrightnessState();
+            ClearError();
             ApplyMonitor(MonitorPicker.Pick(MonitorList.Enumerate(), settings.MonitorDeviceId), true);
             OnChanged();
         }
@@ -109,7 +110,11 @@ namespace SecondDim
             if (SameMonitor(monitor, found))
             {
                 bool reapply = dimmed;
-                if (found == null) lastBrightness = -1;
+                if (found == null)
+                {
+                    lastBrightness = -1;
+                    ClearError();
+                }
                 ApplyMonitor(found, false);
                 if (reapply) Reapply();
                 else OnChanged();
@@ -118,6 +123,7 @@ namespace SecondDim
 
             RestoreBeforeMonitorChange();
             ResetBrightnessState();
+            ClearError();
             ApplyMonitor(found, true);
             OnChanged();
         }
