@@ -22,6 +22,14 @@ namespace SecondDim
         // Фоновое чтение при старте и окно настроек могут сохранять одновременно.
         static readonly object saveGate = new object();
 
+        // Счётчик изменений исходной яркости из окна. Не сериализуется.
+        internal int BaseRevision;
+
+        public void TouchBase()
+        {
+            BaseRevision++;
+        }
+
         public static string Folder
         {
             get

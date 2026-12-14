@@ -264,14 +264,7 @@ namespace SecondDim
             try
             {
                 RefreshMonitors();
-                sliderBase.Value = settings.BasePercent;
-                numBase.Value = settings.BasePercent;
-                sliderDim.Maximum = Math.Max(0, settings.BasePercent - 1);
-                sliderDim.Value = Math.Min(settings.DimPercent, settings.BasePercent - 1);
-                numDim.Maximum = Math.Max(0, settings.BasePercent - 1);
-                numDim.Value = Math.Min(settings.DimPercent, settings.BasePercent - 1);
-                sliderIdle.Value = settings.IdleSeconds;
-                numIdle.Value = settings.IdleSeconds;
+                SyncValues();
                 checkAutostart.Checked = settings.Autostart;
                 checkStartMin.Checked = settings.StartMinimized;
                 buttonLang.Text = settings.Language == "en" ? "RU" : "EN";
@@ -281,6 +274,24 @@ namespace SecondDim
                 loading = false;
             }
             ApplyLanguage();
+        }
+
+        // Переносит значения из настроек в поля. Вызывающий код выставляет loading.
+        void SyncValues()
+        {
+            int baseValue = settings.BasePercent;
+            if (sliderBase.Value != baseValue) sliderBase.Value = baseValue;
+            if (numBase.Value != baseValue) numBase.Value = baseValue;
+
+            int limit = Math.Max(0, baseValue - 1);
+            if (sliderDim.Maximum != limit) sliderDim.Maximum = limit;
+            if (numDim.Maximum != limit) numDim.Maximum = limit;
+            int dimValue = Math.Min(settings.DimPercent, limit);
+            if (sliderDim.Value != dimValue) sliderDim.Value = dimValue;
+            if (numDim.Value != dimValue) numDim.Value = dimValue;
+
+            if (sliderIdle.Value != settings.IdleSeconds) sliderIdle.Value = settings.IdleSeconds;
+            if (numIdle.Value != settings.IdleSeconds) numIdle.Value = settings.IdleSeconds;
         }
 
         public void RefreshMonitors()
@@ -357,6 +368,7 @@ namespace SecondDim
         void ApplyBase()
         {
             settings.BasePercent = numBase.Value;
+            settings.TouchBase();
             int limit = Math.Max(0, settings.BasePercent - 1);
             if (numDim.Value > limit)
             {
@@ -544,6 +556,12 @@ namespace SecondDim
             {
                 BeginInvoke(new EventHandler(EngineChanged), sender, e);
                 return;
+            }
+            if (!loading)
+            {
+                loading = true;
+                try { SyncValues(); }
+                finally { loading = false; }
             }
             UpdateStatus();
             UpdateAutomationSwitch();

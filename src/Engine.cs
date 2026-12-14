@@ -75,6 +75,8 @@ namespace SecondDim
         {
             Resolve();
             timer.Start();
+            // Пока идёт начальное чтение, тест и смена монитора должны ждать.
+            if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
             ThreadPool.QueueUserWorkItem(delegate { StartupRead(); });
         }
 
@@ -152,38 +154,54 @@ namespace SecondDim
 
         void StartupRead()
         {
-            if (disposed) return;
-            Brightness target = brightness;
-            if (target == null) return;
-            int current = target.GetPercent();
-            if (current < 0)
-            {
-                RaiseError("error.ddc");
-                return;
-            }
-            if (disposed) return;
-
-            if (current <= settings.DimPercent + 2)
-            {
-                if (!target.SetPercent(settings.BasePercent, 800, IsExiting))
-                {
-                    if (!disposed) RaiseError("error.ddc");
-                    return;
-                }
-                current = settings.BasePercent;
-                Log.Write("startup restore " + current + "%");
-            }
-            else if (current != settings.BasePercent)
+            int baseRevision = settings.BaseRevision;
+            try
             {
                 if (disposed) return;
-                settings.BasePercent = current;
-                settings.Save();
-            }
+                Brightness target = brightness;
+                if (target == null) return;
+                int current = target.GetPercent();
+                if (current < 0)
+                {
+                    RaiseError("error.ddc");
+                    return;
+                }
+                if (disposed) return;
 
-            if (disposed) return;
-            lastBrightness = current;
-            Log.Write("startup brightness " + current + "%");
-            OnChanged();
+                if (current <= settings.DimPercent + 2)
+                {
+                    int restore = settings.BasePercent;
+                    if (!target.SetPercent(restore, 800, IsExiting))
+                    {
+                        if (!disposed) RaiseError("error.ddc");
+                        return;
+                    }
+                    current = restore;
+                    Log.Write("startup restore " + current + "%");
+                }
+                else if (current != settings.BasePercent)
+                {
+                    if (disposed) return;
+                    if (settings.BaseRevision == baseRevision)
+                    {
+                        settings.BasePercent = current;
+                        settings.Save();
+                    }
+                    else
+                    {
+                        Log.Write("startup keep user base " + settings.BasePercent + "%");
+                    }
+                }
+
+                if (disposed) return;
+                lastBrightness = current;
+                Log.Write("startup brightness " + current + "%");
+            }
+            finally
+            {
+                Interlocked.Exchange(ref busy, 0);
+                if (!disposed) OnChanged();
+            }
         }
 
         void Tick(object sender, EventArgs e)
