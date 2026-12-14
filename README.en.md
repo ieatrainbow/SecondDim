@@ -30,7 +30,7 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 | Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
 | Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At launch, the registry path is checked against the current exe and updated if needed. If the entry cannot be changed, the check box is cleared |
 | Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
-| Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
+| Status | Normal brightness, dimmed, paused, or monitor not found. The last known brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
 | About | The "i" button opens a short description of the app, the version, and the license |
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level. The button is unavailable when no monitor is found |
