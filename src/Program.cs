@@ -41,6 +41,12 @@ namespace SecondDim
                 Settings settings = Settings.Load();
                 Loc.Set(settings.Language);
 
+                if (settings.LoadFailed)
+                {
+                    MessageBox.Show(Loc.T("error.settings"), "SecondDim",
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+
                 bool hadLegacy = Autostart.RemoveLegacy();
                 if (hadLegacy && !settings.Autostart)
                 {

@@ -61,7 +61,8 @@ namespace SecondDim
             { "tray.tip.off", "SecondDim: монитор не найден" },
             { "tray.close.text", "SecondDim работает в трее. Выход — в меню значка." },
             { "error.ddc", "Монитор не отвечает на команды яркости (DDC/CI)." },
-            { "error.autostart", "Не удалось изменить автозапуск в реестре." }
+            { "error.autostart", "Не удалось изменить автозапуск в реестре." },
+            { "error.settings", "Не удалось прочитать настройки. Использованы значения по умолчанию. Подробности в журнале." }
         };
 
         static readonly Dictionary<string, string> En = new Dictionary<string, string>
@@ -101,7 +102,8 @@ namespace SecondDim
             { "tray.tip.off", "SecondDim: monitor not found" },
             { "tray.close.text", "SecondDim is running in the tray. Exit from the tray menu." },
             { "error.ddc", "The monitor is not responding to brightness commands (DDC/CI)." },
-            { "error.autostart", "Could not update the autostart registry entry." }
+            { "error.autostart", "Could not update the autostart registry entry." },
+            { "error.settings", "Could not read the settings. Default values are used. See the log for details." }
         };
     }
 }

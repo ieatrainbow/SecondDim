@@ -71,7 +71,7 @@ After the computer resumes from sleep, the app reapplies the current brightness 
 - Settings: `%APPDATA%\SecondDim\settings.json`.
 - Log: `%APPDATA%\SecondDim\app.log`. When the file is larger than 256 KB, it is replaced with `app.log.old`.
 
-You can edit the JSON manually. If the app is already running, changes take effect after a restart.
+You can edit the JSON manually. Close the app before editing; changes take effect after a restart. If the file is damaged, the app saves it as `settings.json.bad`, uses default values, and shows a message.
 
 ## Files
 

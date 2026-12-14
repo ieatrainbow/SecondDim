@@ -15,6 +15,8 @@ namespace SecondDim.Tests
             MonitorMaximum();
             Bom();
             RoundTrip();
+            FileRoundTrip();
+            CorruptFile();
             BrokenJson();
         }
 
@@ -153,6 +155,73 @@ namespace SecondDim.Tests
                 TestProgram.Equal(original.StartMinimized, copy.StartMinimized, "round-trip start minimized");
                 TestProgram.Equal(original.CloseHintShown, copy.CloseHintShown, "round-trip close hint");
                 TestProgram.Equal(original.Language, copy.Language, "round-trip language");
+            }
+        }
+
+        static string TempFolder()
+        {
+            string dir = Path.Combine(Path.GetTempPath(), "SecondDimTests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+
+        static void FileRoundTrip()
+        {
+            string dir = TempFolder();
+            try
+            {
+                string path = Path.Combine(dir, "settings.json");
+                Settings original = new Settings();
+                original.BasePercent = 42;
+                original.DimPercent = 12;
+                original.MonitorMaxKey = "MON1";
+                original.MonitorMax = 255;
+                original.Language = "en";
+                original.SaveTo(path);
+
+                TestProgram.Check(File.Exists(path), "settings file saved");
+                TestProgram.Check(File.ReadAllText(path).IndexOf('\n') >= 0, "settings json indent");
+
+                Settings copy = Settings.Load(path);
+                TestProgram.Equal(42, copy.BasePercent, "file round-trip base");
+                TestProgram.Equal(12, copy.DimPercent, "file round-trip dim");
+                TestProgram.Equal("MON1", copy.MonitorMaxKey, "file round-trip max key");
+                TestProgram.Equal(255, copy.MonitorMax, "file round-trip max");
+                TestProgram.Equal("en", copy.Language, "file round-trip language");
+                TestProgram.Check(!copy.LoadFailed, "file round-trip not failed");
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+
+        static void CorruptFile()
+        {
+            string dir = TempFolder();
+            try
+            {
+                string path = Path.Combine(dir, "settings.json");
+                File.WriteAllText(path, "{oops");
+
+                Settings broken = Settings.Load(path);
+                TestProgram.Check(broken.LoadFailed, "corrupt settings flagged");
+                TestProgram.Equal(35, broken.BasePercent, "corrupt settings default base");
+                TestProgram.Check(!File.Exists(path), "corrupt settings moved away");
+                TestProgram.Check(File.Exists(path + ".bad"), "corrupt settings backup");
+
+                Settings replacement = new Settings();
+                replacement.BasePercent = 50;
+                replacement.SaveTo(path);
+                TestProgram.Check(File.Exists(path), "settings recreated");
+
+                Settings loaded = Settings.Load(path);
+                TestProgram.Equal(50, loaded.BasePercent, "recreated settings load");
+                TestProgram.Check(!loaded.LoadFailed, "recreated settings not failed");
+            }
+            finally
+            {
+                Directory.Delete(dir, true);
             }
         }
 

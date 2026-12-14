@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
+using System.Text;
+using System.Xml;
 using Microsoft.Win32;
 
 namespace SecondDim
@@ -44,6 +46,9 @@ namespace SecondDim
 
         // Счётчик изменений исходной яркости из окна. Не сериализуется.
         internal int BaseRevision;
+
+        // Файл не удалось прочитать; используются значения по умолчанию.
+        internal bool LoadFailed;
 
         public void TouchBase()
         {
@@ -96,22 +101,55 @@ namespace SecondDim
 
         public static Settings Load()
         {
+            return Load(FilePath);
+        }
+
+        internal static Settings Load(string path)
+        {
             try
             {
                 lock (saveGate)
                 {
-                    if (!File.Exists(FilePath)) return new Settings();
-                    using (FileStream fs = File.OpenRead(FilePath))
+                    if (!File.Exists(path)) return new Settings();
+                    using (FileStream fs = File.OpenRead(path))
                     {
                         return FromJson(fs);
                     }
                 }
             }
+            catch (SerializationException ex)
+            {
+                Log.Write(ex);
+                MoveBadSettings(path);
+                return CorruptSettings();
+            }
             catch (Exception ex)
             {
                 Log.Write(ex);
-                return new Settings();
+                return CorruptSettings();
             }
+        }
+
+        static void MoveBadSettings(string path)
+        {
+            try
+            {
+                string bad = path + ".bad";
+                if (File.Exists(bad)) File.Delete(bad);
+                File.Move(path, bad);
+                Log.Write("settings moved to " + bad);
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+
+        static Settings CorruptSettings()
+        {
+            Settings result = new Settings();
+            result.LoadFailed = true;
+            return result;
         }
 
         internal static Settings FromJson(Stream stream)
@@ -140,7 +178,12 @@ namespace SecondDim
         internal static void WriteJson(Settings value, Stream stream)
         {
             DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
-            ser.WriteObject(stream, value);
+            // Отступы нужны, чтобы файл было удобно править вручную.
+            using (XmlDictionaryWriter writer = JsonReaderWriterFactory.CreateJsonWriter(
+                stream, Encoding.UTF8, false, true))
+            {
+                ser.WriteObject(writer, value);
+            }
         }
 
         void Normalize()
@@ -166,6 +209,11 @@ namespace SecondDim
 
         public void Save()
         {
+            SaveTo(FilePath);
+        }
+
+        internal void SaveTo(string path)
+        {
             string tmp = null;
             try
             {
@@ -173,33 +221,34 @@ namespace SecondDim
                 {
                     Normalize();
                     Settings copy = Clone();
-                    Directory.CreateDirectory(Folder);
-                    tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    string dir = Path.GetDirectoryName(path);
+                    if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                    tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                     using (FileStream fs = File.Create(tmp))
                     {
                         WriteJson(copy, fs);
                     }
-                    if (File.Exists(FilePath))
+                    if (File.Exists(path))
                     {
                         try
                         {
-                            File.Replace(tmp, FilePath, null);
+                            File.Replace(tmp, path, null);
                         }
                         catch (IOException)
                         {
                             // Не все файловые системы поддерживают атомарную замену.
-                            File.Delete(FilePath);
-                            File.Move(tmp, FilePath);
+                            File.Delete(path);
+                            File.Move(tmp, path);
                         }
                         catch (PlatformNotSupportedException)
                         {
-                            File.Delete(FilePath);
-                            File.Move(tmp, FilePath);
+                            File.Delete(path);
+                            File.Move(tmp, path);
                         }
                     }
                     else
                     {
-                        File.Move(tmp, FilePath);
+                        File.Move(tmp, path);
                     }
                     tmp = null;
                 }
