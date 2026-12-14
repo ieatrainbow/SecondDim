@@ -17,6 +17,7 @@ namespace SecondDim
         volatile bool paused;
         volatile bool disposed;
         volatile bool testActive;
+        volatile string lastError;
         int busy;
 
         int lastX;
@@ -71,6 +72,11 @@ namespace SecondDim
             get { return busy != 0; }
         }
 
+        public string LastError
+        {
+            get { return lastError; }
+        }
+
         public void Start()
         {
             Resolve();
@@ -90,6 +96,7 @@ namespace SecondDim
                 {
                     if (brightness.SetPercent(settings.BasePercent, 500))
                     {
+                        ClearError();
                         Log.Write("monitor switch restore " + settings.BasePercent + "%");
                     }
                     else
@@ -147,7 +154,11 @@ namespace SecondDim
         {
             if (brightness == null) return -1;
             int value = brightness.GetPercent();
-            if (value >= 0) lastBrightness = value;
+            if (value >= 0)
+            {
+                lastBrightness = value;
+                ClearError();
+            }
             OnChanged();
             return value;
         }
@@ -166,6 +177,7 @@ namespace SecondDim
                     RaiseError("error.ddc");
                     return;
                 }
+                ClearError();
                 if (disposed) return;
 
                 if (current <= settings.DimPercent + 2)
@@ -274,6 +286,7 @@ namespace SecondDim
                 else
                 {
                     lastBrightness = value;
+                    ClearError();
                     Log.Write(dim ? "dim " + value + "%" : "restore " + value + "%");
                 }
 
@@ -305,6 +318,7 @@ namespace SecondDim
 
                     dimmed = true;
                     lastBrightness = dimPercent;
+                    ClearError();
                     if (!disposed) OnChanged();
 
                     for (int waited = 0; waited < 2500; waited += 50)
@@ -319,6 +333,7 @@ namespace SecondDim
                         lastBrightness = basePercent;
                         dimmed = false;
                         lastActivity = DateTime.Now;
+                        ClearError();
                     }
                     else if (!disposed)
                     {
@@ -347,7 +362,11 @@ namespace SecondDim
             {
                 try
                 {
-                    if (brightness.SetPercent(value, 0)) lastBrightness = value;
+                    if (brightness.SetPercent(value, 0))
+                    {
+                        lastBrightness = value;
+                        ClearError();
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -363,8 +382,14 @@ namespace SecondDim
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        void ClearError()
+        {
+            lastError = null;
+        }
+
         void RaiseError(string key)
         {
+            lastError = key;
             Log.Write("error " + key);
             EventHandler<string> handler = Error;
             if (handler != null) handler(this, key);

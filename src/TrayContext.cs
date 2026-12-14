@@ -19,6 +19,8 @@ namespace SecondDim
 
         MainForm form;
         volatile bool dirty;
+        volatile string pendingError;
+        bool errorBalloonShown;
 
         public TrayContext(Settings settings, bool startHidden)
         {
@@ -27,7 +29,12 @@ namespace SecondDim
 
             engine = new Engine(settings);
             engine.Changed += delegate { dirty = true; };
-            engine.Error += delegate(object sender, string key) { Log.Write("engine error " + key); dirty = true; };
+            engine.Error += delegate(object sender, string key)
+            {
+                Log.Write("engine error " + key);
+                pendingError = key;
+                dirty = true;
+            };
 
             menu = new ContextMenuStrip();
             menu.Renderer = new DarkMenuRenderer();
@@ -69,6 +76,12 @@ namespace SecondDim
             uiTimer.Tick += delegate
             {
                 if (showEvent.WaitOne(0)) ShowForm();
+                string error = pendingError;
+                if (error != null)
+                {
+                    pendingError = null;
+                    NotifyError(error);
+                }
                 if (dirty)
                 {
                     dirty = false;
@@ -120,6 +133,16 @@ namespace SecondDim
             settings.Save();
             tray.ShowBalloonTip(5000, "SecondDim", Loc.T("tray.close.text"), ToolTipIcon.Info);
             Log.Write("close hint shown");
+        }
+
+        void NotifyError(string key)
+        {
+            if (errorBalloonShown) return;
+            if (form != null && !form.IsDisposed && form.Visible) return;
+
+            errorBalloonShown = true;
+            tray.ShowBalloonTip(5000, "SecondDim", Loc.T(key), ToolTipIcon.Warning);
+            Log.Write("error balloon " + key);
         }
 
         void UpdateTray()

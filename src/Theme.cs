@@ -17,6 +17,7 @@ namespace SecondDim
         public static readonly Color Accent = ColorTranslator.FromHtml("#F2B84B");
         public static readonly Color AccentPressed = ColorTranslator.FromHtml("#D7A03D");
         public static readonly Color AccentText = ColorTranslator.FromHtml("#1B1608");
+        public static readonly Color Error = ColorTranslator.FromHtml("#E06C75");
 
         static Font body;
         static Font small;

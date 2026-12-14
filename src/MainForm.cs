@@ -537,6 +537,19 @@ namespace SecondDim
 
         void UpdateStatus()
         {
+            string error = engine.LastError;
+            if (error != null)
+            {
+                string text = Loc.T(error);
+                labelStatus.Text = text;
+                labelStatus.ForeColor = Theme.Error;
+                toolTip.SetToolTip(labelStatus, text);
+                return;
+            }
+
+            labelStatus.ForeColor = Theme.Text;
+            toolTip.SetToolTip(labelStatus, null);
+
             string state;
             if (!engine.HasMonitor) state = Loc.T("state.nomonitor");
             else if (engine.Paused) state = Loc.T("state.paused");
