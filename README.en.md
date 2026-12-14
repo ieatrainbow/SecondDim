@@ -22,7 +22,7 @@ At launch, the app reads the current brightness of the selected monitor. If the 
 
 Dark theme. Settings are saved automatically. There is no "Save" button. At high DPI, the interface scales with the Windows display scale.
 
-All elements are keyboard accessible. Tab moves the focus, arrow keys change slider values, Space toggles check boxes, and Space or Enter presses buttons.
+All elements are keyboard accessible. Tab moves the focus, arrow keys change slider values, Space toggles check boxes and the Auto-dim switch, and Space or Enter presses buttons.
 
 | Element | Description |
 | --- | --- |
@@ -40,7 +40,7 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 
 If the saved monitor is not found, the app shows "Monitor not found" and does not select another monitor automatically. Select a monitor in the list. On the first launch without a saved choice, the app selects the first non-primary monitor.
 
-The list and state update automatically after a monitor is connected or disconnected, after display settings change, and after the computer resumes from sleep.
+The list updates after a monitor is connected or disconnected and after display settings change. The brightness state is also reapplied after the computer resumes from sleep.
 
 The monitor cannot be changed and the Test button is unavailable while a brightness transition or test is running.
 
