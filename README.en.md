@@ -83,7 +83,7 @@ You can edit the JSON manually. If the app is already running, changes take effe
 
 ## Build
 
-`build.cmd` builds `dist\SecondDim.exe` with `csc.exe` and creates `assets\app.ico`. Requires Windows with .NET Framework 4.8. Visual Studio is not required.
+`build.cmd` builds `dist\SecondDim.exe` with `csc.exe` and creates `assets\app.ico`. Requires Windows with .NET Framework 4.8. Visual Studio is not required. Close the app before building: tray → "Exit". If the file is in use, the build stops with a message.
 
 In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created in `bin\Debug`. Visual Studio builds only the files in `SecondDim.csproj`, while `build.cmd` compiles all `src\*.cs` files. Add new files to the project.
 

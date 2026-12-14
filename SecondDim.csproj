@@ -11,6 +11,7 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
+    <LangVersion>5</LangVersion>
     <ApplicationIcon>assets\app.ico</ApplicationIcon>
     <ApplicationManifest>src\app.manifest</ApplicationManifest>
   </PropertyGroup>

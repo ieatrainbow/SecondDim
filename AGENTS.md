@@ -34,6 +34,8 @@
 
 `test.cmd` компилирует `src\*.cs`, кроме `Program.cs`, вместе с `tests\*.cs` во временный exe. Монитор для проверок не нужен. Новый тест добавьте в `tests\*.cs`. CI запускает `test.cmd` и `build.cmd` через `.github\workflows\build.yml`.
 
+`build.ps1` выбирает `Framework64`, затем `Framework`. Если `dist\SecondDim.exe` занят, сборка останавливается с сообщением. Значок создаётся только при отсутствии или изменении `tools\make-icon.ps1`.
+
 ## Проверка
 
 1. Выполните `test.cmd`. Все проверки должны пройти.

@@ -83,7 +83,7 @@ JSON можно править вручную. Если приложение у�
 
 ## Сборка
 
-`build.cmd` собирает `dist\SecondDim.exe` через `csc.exe` и создаёт `assets\app.ico`. Требуется Windows с .NET Framework 4.8. Visual Studio не нужна.
+`build.cmd` собирает `dist\SecondDim.exe` через `csc.exe` и создаёт `assets\app.ico`. Требуется Windows с .NET Framework 4.8. Visual Studio не нужна. Перед сборкой закройте приложение: трей → «Выход». Если файл занят, сборка остановится с сообщением.
 
 В Visual Studio откройте `SecondDim.sln` и нажмите F5. Отладочная сборка создаётся в `bin\Debug`. Visual Studio собирает только файлы из `SecondDim.csproj`, а `build.cmd` компилирует все файлы `src\*.cs`. Новый файл добавьте в проект.
 

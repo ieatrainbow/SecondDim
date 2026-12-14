@@ -10,6 +10,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution 
 		build.cmd = build.cmd
 		build.ps1 = build.ps1
 		README.md = README.md
+		README.en.md = README.en.md
+		AGENTS.md = AGENTS.md
+		TESTING.md = TESTING.md
+		LICENSE = LICENSE
+		test.cmd = test.cmd
+		test.ps1 = test.ps1
+		tools\make-icon.ps1 = tools\make-icon.ps1
 	EndProjectSection
 EndProject
 Global
