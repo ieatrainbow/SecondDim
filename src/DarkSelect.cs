@@ -79,8 +79,9 @@ namespace SecondDim
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
+            bool on = Enabled;
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            Color border = (hover || opened || focused) ? Theme.BorderHover : Theme.Border;
+            Color border = !on ? Theme.Border : (hover || opened || focused ? Theme.BorderHover : Theme.Border);
             Theme.DrawField(g, rect, Theme.Surface, border);
 
             float scale = DeviceDpi / 96f;
@@ -88,12 +89,12 @@ namespace SecondDim
             int right = Dpi.Scale(this, 34);
             int vertical = Dpi.Scale(this, 2);
             Rectangle textRect = new Rectangle(left, vertical, Math.Max(0, Width - right), Math.Max(0, Height - vertical * 2));
-            TextRenderer.DrawText(g, SelectedText, Font, textRect, Theme.Text,
+            TextRenderer.DrawText(g, SelectedText, Font, textRect, on ? Theme.Text : Theme.Muted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
             float cx = Width - Dpi.Scale(this, 15f);
             float cy = Height / 2f;
-            Color arrow = hover || opened || focused ? Theme.Text : Theme.Muted;
+            Color arrow = !on || (!hover && !opened && !focused) ? Theme.Muted : Theme.Text;
             using (Pen pen = new Pen(arrow, 1.6f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
@@ -151,6 +152,13 @@ namespace SecondDim
             base.OnLostFocus(e);
         }
 
+        protected override void OnEnabledChanged(EventArgs e)
+        {
+            Cursor = Enabled ? Cursors.Hand : Cursors.Default;
+            Invalidate();
+            base.OnEnabledChanged(e);
+        }
+
         protected override AccessibleObject CreateAccessibilityInstance()
         {
             return new ValueAccessibleObject(this, delegate { return SelectedText; }, null);
@@ -158,6 +166,7 @@ namespace SecondDim
 
         void ShowDropDown()
         {
+            if (!Enabled) return;
             drop.Items.Clear();
 
             int width = Width;

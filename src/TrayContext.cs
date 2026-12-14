@@ -175,7 +175,8 @@ namespace SecondDim
         void NotifyError(string key)
         {
             if (errorBalloonShown) return;
-            if (form != null && !form.IsDisposed && form.Visible) return;
+            if (form != null && !form.IsDisposed && form.Visible &&
+                form.WindowState != FormWindowState.Minimized) return;
 
             errorBalloonShown = true;
             tray.ShowBalloonTip(5000, "SecondDim", Loc.T(key), ToolTipIcon.Warning);
@@ -185,7 +186,7 @@ namespace SecondDim
         void UpdateTray()
         {
             autoDimItem.Checked = !engine.Paused;
-            testItem.Enabled = engine.HasMonitor;
+            testItem.Enabled = engine.HasMonitor && !engine.Busy;
 
             string tip;
             if (!engine.HasMonitor) tip = Loc.T("tray.tip.off");
