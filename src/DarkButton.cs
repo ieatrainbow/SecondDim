@@ -123,7 +123,9 @@ namespace SecondDim
 
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
             Color fill = (pressed || hover) ? Theme.SurfaceHover : Theme.Surface;
-            Color border = focused ? Theme.Accent : (hover || pressed ? Theme.BorderHover : Theme.Border);
+            Color border = (focused && ShowFocusCues)
+                ? Theme.Accent
+                : (hover || pressed ? Theme.BorderHover : Theme.Border);
             Color text = Enabled ? Theme.Text : Theme.Muted;
 
             Theme.FillRoundRect(g, rect, Dpi.Scale(this, 7f), fill);
@@ -166,6 +168,13 @@ namespace SecondDim
             {
                 g.FillEllipse(brush, cx - 1.1f * scale, cy - 5.2f * scale, 2.2f * scale, 2.2f * scale);
             }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            // Windows сообщает об изменении подсказок фокуса отдельным сообщением.
+            if (m.Msg == 0x0128) Invalidate();
         }
 
         void DrawRefreshGlyph(Graphics g, Color color)
