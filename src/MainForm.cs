@@ -308,6 +308,12 @@ namespace SecondDim
         void MonitorChanged(object sender, EventArgs e)
         {
             if (loading) return;
+            if (engine.Busy)
+            {
+                RefreshMonitors();
+                UpdateStatus();
+                return;
+            }
             List<MonitorInfo> list = MonitorList.Enumerate();
             if (selectMonitor.SelectedIndex >= 0 && selectMonitor.SelectedIndex < list.Count)
             {

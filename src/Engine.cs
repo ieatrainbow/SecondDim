@@ -65,6 +65,11 @@ namespace SecondDim
             }
         }
 
+        public bool Busy
+        {
+            get { return busy != 0; }
+        }
+
         public void Start()
         {
             Resolve();
@@ -74,6 +79,30 @@ namespace SecondDim
 
         public void Resolve()
         {
+            if (busy != 0) return;
+
+            if (dimmed && brightness != null)
+            {
+                try
+                {
+                    if (brightness.SetPercent(settings.BasePercent, 500))
+                    {
+                        Log.Write("monitor switch restore " + settings.BasePercent + "%");
+                    }
+                    else
+                    {
+                        Log.Write("monitor switch restore failed");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Log.Write(ex);
+                }
+            }
+
+            dimmed = false;
+            lastBrightness = -1;
+
             List<MonitorInfo> list = MonitorList.Enumerate();
             MonitorInfo found = null;
             for (int i = 0; i < list.Count; i++)
@@ -104,6 +133,8 @@ namespace SecondDim
             brightness = found == null ? null : new Brightness(found.DeviceId, found.HardwareId, found.IsPrimary);
             lastActivity = DateTime.Now;
             hasCursor = false;
+            lastX = 0;
+            lastY = 0;
             if (found == null) Log.Write("monitor: none");
             else Log.Write("monitor: " + found.HardwareId + " " + found.DeviceName + " " + found.PhysicalWidth + "x" + found.PhysicalHeight);
             OnChanged();
@@ -120,8 +151,10 @@ namespace SecondDim
 
         void StartupRead()
         {
-            if (brightness == null) return;
-            int current = brightness.GetPercent();
+            if (disposed) return;
+            Brightness target = brightness;
+            if (target == null) return;
+            int current = target.GetPercent();
             if (current < 0)
             {
                 RaiseError("error.ddc");
@@ -130,7 +163,7 @@ namespace SecondDim
 
             if (current <= settings.DimPercent + 2)
             {
-                brightness.SetPercent(settings.BasePercent, 800);
+                target.SetPercent(settings.BasePercent, 800);
                 current = settings.BasePercent;
                 Log.Write("startup restore " + current + "%");
             }
@@ -180,11 +213,14 @@ namespace SecondDim
 
         void BeginTransition(bool dim)
         {
+            Brightness targetBrightness = brightness;
+            if (targetBrightness == null) return;
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
 
             dimmed = dim;
             int target = dim ? settings.DimPercent : settings.BasePercent;
             if (dim && target >= settings.BasePercent) target = Math.Max(0, settings.BasePercent - 1);
+            int rampMs = settings.RampMs;
 
             OnChanged();
 
@@ -194,7 +230,7 @@ namespace SecondDim
                 bool ok = false;
                 try
                 {
-                    ok = brightness.SetPercent(value, settings.RampMs);
+                    ok = targetBrightness.SetPercent(value, rampMs);
                 }
                 catch (Exception ex)
                 {
@@ -219,16 +255,17 @@ namespace SecondDim
 
         public void TestDim()
         {
-            if (monitor == null || brightness == null) return;
+            Brightness target = brightness;
+            if (monitor == null || target == null) return;
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
 
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    brightness.SetPercent(settings.DimPercent, settings.RampMs);
+                    target.SetPercent(settings.DimPercent, settings.RampMs);
                     Thread.Sleep(2500);
-                    brightness.SetPercent(settings.BasePercent, settings.RampMs);
+                    target.SetPercent(settings.BasePercent, settings.RampMs);
                     lastBrightness = settings.BasePercent;
                     dimmed = false;
                     lastActivity = DateTime.Now;

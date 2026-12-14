@@ -34,6 +34,8 @@ Dark theme. Settings are saved immediately. There is no "Save" button.
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level |
 | Auto-dim | Turns automation on and off. It is on at startup |
 
+The monitor cannot be changed while a brightness transition or test is running.
+
 Closing the window hides it in the tray. A one-time notification appears on the first close. To exit, use the tray menu.
 
 ## Tray menu
