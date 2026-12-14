@@ -276,6 +276,10 @@ namespace SecondDim
                 lastBrightness = current;
                 Log.Write("startup brightness " + current + "%");
             }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
             finally
             {
                 Interlocked.Exchange(ref busy, 0);
@@ -434,7 +438,15 @@ namespace SecondDim
         void OnChanged()
         {
             EventHandler handler = Changed;
-            if (handler != null) handler(this, EventArgs.Empty);
+            if (handler == null) return;
+            try
+            {
+                handler(this, EventArgs.Empty);
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
         }
 
         void ClearError()
@@ -449,7 +461,15 @@ namespace SecondDim
             lastError = key;
             Log.Write("error " + key);
             EventHandler<string> handler = Error;
-            if (handler != null) handler(this, key);
+            if (handler == null) return;
+            try
+            {
+                handler(this, key);
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
         }
 
         bool IsExiting()
