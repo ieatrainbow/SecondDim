@@ -614,9 +614,8 @@ namespace SecondDim
             loading = true;
             try
             {
-                int previous = selectMonitor.SelectedIndex;
+                // RefreshMonitors выбирает монитор по DeviceId из настроек.
                 RefreshMonitors();
-                if (previous >= 0) selectMonitor.SelectedIndex = previous;
             }
             finally
             {
