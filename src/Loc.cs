@@ -27,7 +27,7 @@ namespace SecondDim
         static readonly Dictionary<string, string> Ru = new Dictionary<string, string>
         {
             { "monitor.label", "Монитор" },
-            { "monitor.refresh", "Обновить список мониторов" },
+            { "monitor.refresh", "Обновить список мониторов и состояние" },
             { "monitor.primary", "основной" },
             { "base.label", "Исходная яркость" },
             { "dim.label", "Пониженная яркость" },
@@ -67,7 +67,7 @@ namespace SecondDim
         static readonly Dictionary<string, string> En = new Dictionary<string, string>
         {
             { "monitor.label", "Monitor" },
-            { "monitor.refresh", "Refresh monitor list" },
+            { "monitor.refresh", "Refresh monitors and state" },
             { "monitor.primary", "primary" },
             { "base.label", "Base brightness" },
             { "dim.label", "Dimmed brightness" },

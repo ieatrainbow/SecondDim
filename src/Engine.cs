@@ -93,42 +93,86 @@ namespace SecondDim
         {
             if (busy != 0) return;
 
-            if ((dimmed || mayBeDimmed) && brightness != null)
+            RestoreBeforeMonitorChange();
+            ResetBrightnessState();
+            ApplyMonitor(MonitorPicker.Pick(MonitorList.Enumerate(), settings.MonitorDeviceId), true);
+            OnChanged();
+        }
+
+        // Обновляет сведения о мониторе без сброса затемнения. Используется
+        // после смены настроек экрана и по кнопке обновления.
+        public void Refresh()
+        {
+            if (busy != 0) return;
+
+            MonitorInfo found = MonitorPicker.Pick(MonitorList.Enumerate(), settings.MonitorDeviceId);
+            if (SameMonitor(monitor, found))
             {
-                mayBeDimmed = true;
-                try
-                {
-                    if (brightness.SetPercent(settings.BasePercent, 500))
-                    {
-                        mayBeDimmed = false;
-                        ClearError();
-                        Log.Write("monitor switch restore " + settings.BasePercent + "%");
-                    }
-                    else
-                    {
-                        Log.Write("monitor switch restore failed");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log.Write(ex);
-                }
+                bool reapply = dimmed;
+                if (found == null) lastBrightness = -1;
+                ApplyMonitor(found, false);
+                if (reapply) Reapply();
+                else OnChanged();
+                return;
             }
 
+            RestoreBeforeMonitorChange();
+            ResetBrightnessState();
+            ApplyMonitor(found, true);
+            OnChanged();
+        }
+
+        // Повторно применяет текущее состояние после выхода из сна.
+        public void Reapply()
+        {
+            if (busy != 0 || monitor == null || brightness == null) return;
+            bool dim = dimmed && !paused;
+            Log.Write("reapply " + (dim ? "dim" : "restore"));
+            BeginTransition(dim);
+        }
+
+        void RestoreBeforeMonitorChange()
+        {
+            if (!(dimmed || mayBeDimmed) || brightness == null) return;
+            mayBeDimmed = true;
+            try
+            {
+                if (brightness.SetPercent(settings.BasePercent, 500))
+                {
+                    mayBeDimmed = false;
+                    ClearError();
+                    Log.Write("monitor switch restore " + settings.BasePercent + "%");
+                }
+                else
+                {
+                    Log.Write("monitor switch restore failed");
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+
+        void ResetBrightnessState()
+        {
             dimmed = false;
             lastBrightness = -1;
             // Новый монитор этой программой ещё не затемнялся.
             mayBeDimmed = false;
+        }
 
-            List<MonitorInfo> list = MonitorList.Enumerate();
-            MonitorInfo found = MonitorPicker.Pick(list, settings.MonitorDeviceId);
-
+        void ApplyMonitor(MonitorInfo found, bool resetActivity)
+        {
             monitor = found;
             brightness = found == null ? null : CreateBrightness(found);
-            lastActivity = Environment.TickCount;
-            hasCursor = false;
-            lastX = 0;
-            lastY = 0;
+            if (resetActivity)
+            {
+                lastActivity = Environment.TickCount;
+                hasCursor = false;
+                lastX = 0;
+                lastY = 0;
+            }
             if (found == null)
             {
                 Log.Write(string.IsNullOrEmpty(settings.MonitorDeviceId)
@@ -140,7 +184,13 @@ namespace SecondDim
                 Log.Write("monitor: " + found.HardwareId + " " + found.DeviceName + " " +
                     found.PhysicalWidth + "x" + found.PhysicalHeight);
             }
-            OnChanged();
+        }
+
+        static bool SameMonitor(MonitorInfo a, MonitorInfo b)
+        {
+            if (ReferenceEquals(a, b)) return true;
+            if (a == null || b == null) return false;
+            return string.Equals(a.Key, b.Key, StringComparison.OrdinalIgnoreCase);
         }
 
         Brightness CreateBrightness(MonitorInfo info)

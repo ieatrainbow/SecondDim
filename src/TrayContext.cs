@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace SecondDim
 {
@@ -20,6 +21,8 @@ namespace SecondDim
         MainForm form;
         volatile bool dirty;
         volatile string pendingError;
+        volatile bool displayPending;
+        volatile bool resumePending;
         bool errorBalloonShown;
 
         public TrayContext(Settings settings, bool startHidden)
@@ -83,6 +86,20 @@ namespace SecondDim
                     pendingError = null;
                     NotifyError(error);
                 }
+                if (displayPending && !engine.Busy)
+                {
+                    displayPending = false;
+                    resumePending = false;
+                    Log.Write("display changed");
+                    engine.Refresh();
+                    if (form != null && !form.IsDisposed) form.RefreshMonitors();
+                }
+                if (resumePending && !engine.Busy)
+                {
+                    resumePending = false;
+                    Log.Write("resume");
+                    engine.Reapply();
+                }
                 if (dirty)
                 {
                     dirty = false;
@@ -91,6 +108,16 @@ namespace SecondDim
             };
             uiTimer.Start();
 
+            try
+            {
+                SystemEvents.DisplaySettingsChanged += DisplayChanged;
+                SystemEvents.PowerModeChanged += PowerModeChanged;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("system events " + ex.Message);
+            }
+
             engine.Start();
             ApplyMenuLanguage();
             UpdateTray();
@@ -98,6 +125,16 @@ namespace SecondDim
             Log.Write("started, hidden=" + startHidden);
 
             if (!startHidden) ShowForm();
+        }
+
+        void DisplayChanged(object sender, EventArgs e)
+        {
+            displayPending = true;
+        }
+
+        void PowerModeChanged(object sender, PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == PowerModes.Resume) resumePending = true;
         }
 
         void ShowForm()
@@ -175,6 +212,15 @@ namespace SecondDim
         {
             if (disposing)
             {
+                try
+                {
+                    SystemEvents.DisplaySettingsChanged -= DisplayChanged;
+                    SystemEvents.PowerModeChanged -= PowerModeChanged;
+                }
+                catch (Exception ex)
+                {
+                    Log.Write("system events " + ex.Message);
+                }
                 if (uiTimer != null) uiTimer.Dispose();
                 if (menu != null) menu.Dispose();
                 if (tray != null) tray.Dispose();

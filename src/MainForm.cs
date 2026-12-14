@@ -175,7 +175,7 @@ namespace SecondDim
             buttonRefresh = new DarkButton();
             buttonRefresh.DrawRefresh = true;
             buttonRefresh.SetBounds(fieldLeft + fieldWidth + Dpi.System(8), firstRow, rowHeight, rowHeight);
-            buttonRefresh.Click += delegate { RefreshMonitors(); };
+            buttonRefresh.Click += delegate { RefreshNow(); };
             toolTip.SetToolTip(buttonRefresh, Loc.T("monitor.refresh"));
 
             labelBase = MakeLabel(firstRow + rowPitch);
@@ -384,6 +384,14 @@ namespace SecondDim
             {
                 loading = prev;
             }
+        }
+
+        void RefreshNow()
+        {
+            RefreshMonitors();
+            if (!engine.Busy) engine.Refresh();
+            RefreshMonitors();
+            UpdateStatus();
         }
 
         void MonitorChanged(object sender, EventArgs e)
