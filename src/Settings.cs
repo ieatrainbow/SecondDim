@@ -19,6 +19,22 @@ namespace SecondDim
         [DataMember] public bool CloseHintShown;
         [DataMember] public string Language = "ru";
 
+        // При десериализации конструктор и инициализаторы полей не выполняются.
+        // Недостающие в JSON поля получают значения по умолчанию.
+        [OnDeserializing]
+        void SetDefaults(StreamingContext context)
+        {
+            MonitorDeviceId = "";
+            BasePercent = 35;
+            DimPercent = 15;
+            IdleSeconds = 120;
+            RampMs = 2000;
+            Autostart = false;
+            StartMinimized = false;
+            CloseHintShown = false;
+            Language = "ru";
+        }
+
         // Фоновое чтение при старте и окно настроек могут сохранять одновременно.
         static readonly object saveGate = new object();
 
@@ -113,6 +129,7 @@ namespace SecondDim
             if (DimPercent < 0) DimPercent = 0;
             if (DimPercent >= BasePercent) DimPercent = Math.Max(0, BasePercent - 1);
             if (IdleSeconds < 5) IdleSeconds = 5;
+            if (IdleSeconds > 3600) IdleSeconds = 3600;
             if (RampMs < 0) RampMs = 0;
             if (RampMs > 10000) RampMs = 10000;
             if (Language != "en") Language = "ru";
