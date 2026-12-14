@@ -27,8 +27,9 @@ namespace SecondDim
                         ev.Set();
                         ev.Close();
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        Log.Write("show event " + ex.Message);
                     }
                     return;
                 }

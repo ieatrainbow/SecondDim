@@ -20,8 +20,9 @@ namespace SecondDim
                     DwmSetWindowAttribute(form.Handle, 19, ref enabled, sizeof(int));
                 }
             }
-            catch
+            catch (Exception ex)
             {
+                Log.Write("dark title bar " + ex.Message);
             }
         }
     }
