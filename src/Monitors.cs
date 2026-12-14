@@ -115,31 +115,54 @@ namespace SecondDim
         }
     }
 
-    // Выбирает монитор для настроек. Если сохранённый ключ не найден,
+    // Выбирает мониторы для настроек. Если сохранённый ключ не найден,
     // другой монитор не подставляется: пользователь должен выбрать его сам.
+    // null означает первый запуск без сохранённого выбора.
     internal static class MonitorPicker
     {
-        public static MonitorInfo Pick(List<MonitorInfo> list, string savedKey)
+        public static List<MonitorInfo> PickMany(List<MonitorInfo> list, string[] savedKeys)
         {
-            if (list == null || list.Count == 0) return null;
+            List<MonitorInfo> result = new List<MonitorInfo>();
+            if (list == null) return result;
 
-            if (!string.IsNullOrEmpty(savedKey))
+            if (savedKeys == null)
             {
+                if (list.Count == 0) return result;
                 for (int i = 0; i < list.Count; i++)
                 {
-                    MonitorInfo info = list[i];
-                    if (string.Equals(info.DeviceId, savedKey, StringComparison.OrdinalIgnoreCase) ||
-                        string.Equals(info.DeviceName, savedKey, StringComparison.OrdinalIgnoreCase))
-                        return info;
+                    if (!list[i].IsPrimary)
+                    {
+                        result.Add(list[i]);
+                        return result;
+                    }
                 }
-                return null;
+                result.Add(list[0]);
+                return result;
             }
 
             for (int i = 0; i < list.Count; i++)
             {
-                if (!list[i].IsPrimary) return list[i];
+                MonitorInfo info = list[i];
+                for (int j = 0; j < savedKeys.Length; j++)
+                {
+                    string key = savedKeys[j];
+                    if (string.IsNullOrEmpty(key)) continue;
+                    if (string.Equals(info.DeviceId, key, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(info.DeviceName, key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        result.Add(info);
+                        break;
+                    }
+                }
             }
-            return list[0];
+            return result;
+        }
+
+        public static bool Matches(MonitorInfo info, string key)
+        {
+            if (info == null || string.IsNullOrEmpty(key)) return false;
+            return string.Equals(info.DeviceId, key, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(info.DeviceName, key, StringComparison.OrdinalIgnoreCase);
         }
     }
 

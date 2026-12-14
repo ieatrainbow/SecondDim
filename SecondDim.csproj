@@ -47,6 +47,7 @@
     <Compile Include="src\DarkButton.cs" />
     <Compile Include="src\DarkCheckBox.cs" />
     <Compile Include="src\DarkMenuRenderer.cs" />
+    <Compile Include="src\DarkMultiSelect.cs" />
     <Compile Include="src\DarkNumberBox.cs" />
     <Compile Include="src\DarkSelect.cs" />
     <Compile Include="src\DarkSlider.cs" />

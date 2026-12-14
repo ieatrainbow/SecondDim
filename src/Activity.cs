@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -9,39 +10,56 @@ namespace SecondDim
         public int LastCursorX;
         public int LastCursorY;
 
-        public bool CursorOn(MonitorInfo m)
+        public bool CursorOnAny(IList<MonitorInfo> monitors)
         {
             Native.POINT pt;
             if (!Native.GetCursorPos(out pt)) return false;
             LastCursorX = pt.X;
             LastCursorY = pt.Y;
             IntPtr hMon = Native.MonitorFromPoint(pt, Native.MONITOR_DEFAULTTONEAREST);
-            return IsMonitor(hMon, m.DeviceName);
+            return IsMonitor(hMon, monitors);
         }
 
-        public bool ForegroundOn(MonitorInfo m)
+        public bool ForegroundOnAny(IList<MonitorInfo> monitors)
         {
             IntPtr fg = Native.GetForegroundWindow();
             if (fg == IntPtr.Zero) return false;
             IntPtr hMon = Native.MonitorFromWindow(fg, Native.MONITOR_DEFAULTTONEAREST);
-            return IsMonitor(hMon, m.DeviceName);
+            return IsMonitor(hMon, monitors);
         }
 
-        static bool IsMonitor(IntPtr hMon, string deviceName)
+        static bool IsMonitor(IntPtr hMon, IList<MonitorInfo> monitors)
         {
-            if (hMon == IntPtr.Zero) return false;
+            if (hMon == IntPtr.Zero || monitors == null || monitors.Count == 0) return false;
             Native.MONITORINFOEX mi = new Native.MONITORINFOEX();
             mi.cbSize = Marshal.SizeOf(typeof(Native.MONITORINFOEX));
             if (!Native.GetMonitorInfo(hMon, ref mi)) return false;
-            return string.Equals(mi.szDevice, deviceName, StringComparison.OrdinalIgnoreCase);
+            for (int i = 0; i < monitors.Count; i++)
+            {
+                MonitorInfo m = monitors[i];
+                if (m != null && string.Equals(mi.szDevice, m.DeviceName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
         }
 
-        // Ищет полноэкранное окно на любом мониторе, кроме выбранного.
+        static bool IsChosen(string deviceName, IList<MonitorInfo> chosen)
+        {
+            if (chosen == null) return false;
+            for (int i = 0; i < chosen.Count; i++)
+            {
+                MonitorInfo m = chosen[i];
+                if (m != null && string.Equals(deviceName, m.DeviceName, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+            return false;
+        }
+
+        // Ищет полноэкранное окно на любом мониторе вне выбранного списка.
         // Окно должно занимать не меньше 99% монитора по ширине и высоте.
-        public bool HasFullscreenOutside(MonitorInfo chosen)
+        public bool HasFullscreenOutside(IList<MonitorInfo> chosen)
         {
             bool found = false;
-            string chosenDevice = chosen == null ? "" : chosen.DeviceName;
 
             Native.EnumWindowsProc cb = delegate(IntPtr hWnd, IntPtr lParam)
             {
@@ -63,7 +81,7 @@ namespace SecondDim
                 Native.MONITORINFOEX mi = new Native.MONITORINFOEX();
                 mi.cbSize = Marshal.SizeOf(typeof(Native.MONITORINFOEX));
                 if (!Native.GetMonitorInfo(hMon, ref mi)) return true;
-                if (string.Equals(mi.szDevice, chosenDevice, StringComparison.OrdinalIgnoreCase)) return true;
+                if (IsChosen(mi.szDevice, chosen)) return true;
 
                 Native.RECT r;
                 if (!GetBounds(hWnd, out r)) return true;

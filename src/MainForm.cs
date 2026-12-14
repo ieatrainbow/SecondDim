@@ -29,6 +29,18 @@ namespace SecondDim
         }
     }
 
+    internal sealed class MonitorOption
+    {
+        public readonly string Key;
+        public readonly MonitorInfo Info;
+
+        public MonitorOption(string key, MonitorInfo info)
+        {
+            Key = key;
+            Info = info;
+        }
+    }
+
     internal sealed class MainForm : Form
     {
         const int PadLeft = 20;
@@ -50,9 +62,9 @@ namespace SecondDim
         readonly Settings settings;
         readonly Engine engine;
 
-        // Список, который показан в selectMonitor. Выбор по индексу должен
-        // относиться к тому же монитору, даже если порядок перечисления изменился.
-        List<MonitorInfo> listedMonitors = new List<MonitorInfo>();
+        // Список, который показан в selectMonitor. Отмеченные флажки
+        // сопоставляются с мониторами по ключу, а не по порядку перечисления.
+        List<MonitorOption> listedOptions = new List<MonitorOption>();
 
         readonly int padLeft;
         readonly int fieldLeft;
@@ -77,7 +89,7 @@ namespace SecondDim
         Label labelBaseUnit;
         Label labelDimUnit;
         Label labelIdleUnit;
-        DarkSelect selectMonitor;
+        DarkMultiSelect selectMonitor;
         DarkSlider sliderBase;
         DarkSlider sliderDim;
         DarkSlider sliderIdle;
@@ -169,7 +181,7 @@ namespace SecondDim
             Icon = AppIcon.Get();
 
             labelMonitor = MakeLabel(firstRow);
-            selectMonitor = new DarkSelect();
+            selectMonitor = new DarkMultiSelect();
             selectMonitor.SetBounds(fieldLeft, firstRow, fieldWidth, rowHeight);
             selectMonitor.SelectionChanged += MonitorChanged;
 
@@ -354,10 +366,21 @@ namespace SecondDim
             ApplyLanguage();
         }
 
+        int CurrentBasePercent()
+        {
+            List<bool> states = selectMonitor.GetChecked();
+            for (int i = 0; i < listedOptions.Count && i < states.Count; i++)
+            {
+                if (states[i] && listedOptions[i].Info != null)
+                    return settings.GetBasePercent(listedOptions[i].Key);
+            }
+            return settings.BasePercent;
+        }
+
         // Переносит значения из настроек в поля. Вызывающий код выставляет loading.
         void SyncValues()
         {
-            int baseValue = settings.BasePercent;
+            int baseValue = CurrentBasePercent();
             if (sliderBase.Value != baseValue) sliderBase.Value = baseValue;
             if (numBase.Value != baseValue) numBase.Value = baseValue;
 
@@ -378,25 +401,67 @@ namespace SecondDim
             loading = true;
             try
             {
-                string keep = settings.MonitorDeviceId;
+                string[] saved = settings.MonitorDeviceIds;
                 List<MonitorInfo> list = MonitorList.Enumerate();
-                listedMonitors = list;
+                List<MonitorInfo> chosen = MonitorPicker.PickMany(list, saved);
+                List<MonitorOption> options = new List<MonitorOption>();
                 List<string> labels = new List<string>();
-                MonitorInfo chosen = MonitorPicker.Pick(list, keep);
-                int select = -1;
+                List<bool> states = new List<bool>();
+
                 for (int i = 0; i < list.Count; i++)
                 {
-                    labels.Add(new MonitorItem(list[i]).ToString());
-                    if (ReferenceEquals(list[i], chosen)) select = i;
+                    MonitorInfo info = list[i];
+                    bool isChecked = false;
+                    for (int j = 0; j < chosen.Count; j++)
+                    {
+                        if (ReferenceEquals(chosen[j], info))
+                        {
+                            isChecked = true;
+                            break;
+                        }
+                    }
+                    options.Add(new MonitorOption(info.Key, info));
+                    labels.Add(new MonitorItem(info).ToString());
+                    states.Add(isChecked);
                 }
 
-                selectMonitor.SetItems(labels);
-                selectMonitor.SelectedIndex = select;
+                if (saved != null)
+                {
+                    for (int i = 0; i < saved.Length; i++)
+                    {
+                        string key = saved[i];
+                        if (string.IsNullOrEmpty(key)) continue;
+                        bool present = false;
+                        for (int j = 0; j < list.Count; j++)
+                        {
+                            if (MonitorPicker.Matches(list[j], key))
+                            {
+                                present = true;
+                                break;
+                            }
+                        }
+                        if (present) continue;
+                        options.Add(new MonitorOption(key, null));
+                        labels.Add(FormatMissingKey(key));
+                        states.Add(true);
+                    }
+                }
+
+                listedOptions = options;
+                selectMonitor.SetItems(labels, states);
             }
             finally
             {
                 loading = prev;
             }
+        }
+
+        static string FormatMissingKey(string key)
+        {
+            string hardware = MonitorList.ParseHardwareId(key);
+            string name = hardware.Length > 0 ? hardware : key;
+            if (name.StartsWith(@"\\.\", StringComparison.Ordinal)) name = name.Substring(4);
+            return name + " — " + Loc.T("monitor.missing");
         }
 
         void RefreshNow()
@@ -416,13 +481,27 @@ namespace SecondDim
                 UpdateStatus();
                 return;
             }
-            int index = selectMonitor.SelectedIndex;
-            if (index >= 0 && index < listedMonitors.Count)
+
+            int fillBase = numBase.Value;
+            List<bool> states = selectMonitor.GetChecked();
+            List<string> keys = new List<string>();
+            for (int i = 0; i < listedOptions.Count && i < states.Count; i++)
             {
-                settings.MonitorDeviceId = listedMonitors[index].Key;
-                SaveNow();
-                engine.Resolve();
+                if (!states[i]) continue;
+                MonitorOption option = listedOptions[i];
+                keys.Add(option.Key);
+                if (!settings.HasBasePercent(option.Key))
+                    settings.SetBasePercent(option.Key, fillBase);
             }
+            settings.MonitorDeviceIds = keys.ToArray();
+            SaveNow();
+
+            bool prev = loading;
+            loading = true;
+            try { SyncValues(); }
+            finally { loading = prev; }
+
+            engine.Resolve();
             UpdateStatus();
         }
 
@@ -446,7 +525,13 @@ namespace SecondDim
 
         void ApplyBase()
         {
-            settings.BasePercent = numBase.Value;
+            int value = numBase.Value;
+            settings.BasePercent = value;
+            List<bool> states = selectMonitor.GetChecked();
+            for (int i = 0; i < listedOptions.Count && i < states.Count; i++)
+            {
+                if (states[i]) settings.SetBasePercent(listedOptions[i].Key, value);
+            }
             settings.TouchBase();
             int limit = Math.Max(0, settings.BasePercent - 1);
             if (numDim.Value > limit)
@@ -643,7 +728,7 @@ namespace SecondDim
             loading = true;
             try
             {
-                // RefreshMonitors выбирает монитор по DeviceId из настроек.
+                // RefreshMonitors отмечает мониторы по ключам из настроек.
                 RefreshMonitors();
             }
             finally

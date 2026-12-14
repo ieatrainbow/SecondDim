@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Json;
@@ -9,11 +10,33 @@ using Microsoft.Win32;
 namespace SecondDim
 {
     [DataContract]
+    internal sealed class MonitorBaseSetting
+    {
+        [DataMember] public string Key;
+        [DataMember] public int Percent;
+    }
+
+    [DataContract]
+    internal sealed class MonitorScaleSetting
+    {
+        [DataMember] public string Key;
+        [DataMember] public int Max;
+    }
+
+    [DataContract]
     internal sealed class Settings
     {
-        [DataMember] public string MonitorDeviceId;
-        [DataMember] public string MonitorMaxKey;
-        [DataMember] public int MonitorMax;
+        // null означает первый запуск без сохранённого выбора. Пустой массив
+        // означает, что пользователь снял все флажки.
+        [DataMember] public string[] MonitorDeviceIds;
+        [DataMember] public List<MonitorBaseSetting> MonitorBases;
+        [DataMember] public List<MonitorScaleSetting> MonitorScales;
+        // Старые поля одиночного монитора. Нужны только для чтения
+        // настроек прошлых версий и не записываются в новый файл.
+        [DataMember(EmitDefaultValue = false)] public string MonitorDeviceId;
+        [DataMember(EmitDefaultValue = false)] public string MonitorMaxKey;
+        [DataMember(EmitDefaultValue = false)] public int MonitorMax;
+        // Исходная яркость по умолчанию для монитора без сохранённого значения.
         [DataMember] public int BasePercent;
         [DataMember] public int DimPercent;
         [DataMember] public int IdleSeconds;
@@ -31,8 +54,11 @@ namespace SecondDim
 
         void Reset()
         {
-            MonitorDeviceId = "";
-            MonitorMaxKey = "";
+            MonitorDeviceIds = null;
+            MonitorBases = new List<MonitorBaseSetting>();
+            MonitorScales = new List<MonitorScaleSetting>();
+            MonitorDeviceId = null;
+            MonitorMaxKey = null;
             MonitorMax = 0;
             BasePercent = 35;
             DimPercent = 15;
@@ -181,11 +207,218 @@ namespace SecondDim
             if (MonitorDeviceId == null) MonitorDeviceId = "";
             if (MonitorMaxKey == null) MonitorMaxKey = "";
             if (MonitorMax < 0 || (uint)MonitorMax > Brightness.MaximumVcpValue) MonitorMax = 0;
+
+            if (MonitorBases == null) MonitorBases = new List<MonitorBaseSetting>();
+            if (MonitorScales == null) MonitorScales = new List<MonitorScaleSetting>();
+
+            string legacyId = MonitorDeviceId;
+            if (MonitorDeviceIds == null && legacyId.Length > 0)
+            {
+                MonitorDeviceIds = new string[] { legacyId };
+            }
+            if (MonitorDeviceIds != null)
+            {
+                List<string> ids = new List<string>();
+                List<string> seen = new List<string>();
+                for (int i = 0; i < MonitorDeviceIds.Length; i++)
+                {
+                    string key = MonitorDeviceIds[i];
+                    if (string.IsNullOrEmpty(key)) continue;
+                    bool duplicate = false;
+                    for (int j = 0; j < seen.Count; j++)
+                    {
+                        if (string.Equals(seen[j], key, StringComparison.OrdinalIgnoreCase))
+                        {
+                            duplicate = true;
+                            break;
+                        }
+                    }
+                    if (duplicate) continue;
+                    seen.Add(key);
+                    ids.Add(key);
+                }
+                MonitorDeviceIds = ids.ToArray();
+            }
+
+            List<MonitorBaseSetting> bases = new List<MonitorBaseSetting>();
+            for (int i = 0; i < MonitorBases.Count; i++)
+            {
+                MonitorBaseSetting item = MonitorBases[i];
+                if (item == null || string.IsNullOrEmpty(item.Key)) continue;
+                int percent = item.Percent;
+                if (percent < 1) percent = 1;
+                if (percent > 100) percent = 100;
+                int existing = FindBaseIndex(bases, item.Key);
+                if (existing >= 0) bases[existing].Percent = percent;
+                else
+                {
+                    MonitorBaseSetting copy = new MonitorBaseSetting();
+                    copy.Key = item.Key;
+                    copy.Percent = percent;
+                    bases.Add(copy);
+                }
+            }
+            MonitorBases = bases;
+
+            List<MonitorScaleSetting> scales = new List<MonitorScaleSetting>();
+            for (int i = 0; i < MonitorScales.Count; i++)
+            {
+                MonitorScaleSetting item = MonitorScales[i];
+                if (item == null || string.IsNullOrEmpty(item.Key)) continue;
+                if (item.Max <= 0 || (uint)item.Max > Brightness.MaximumVcpValue) continue;
+                int existing = FindScaleIndex(scales, item.Key);
+                if (existing >= 0) scales[existing].Max = item.Max;
+                else
+                {
+                    MonitorScaleSetting copy = new MonitorScaleSetting();
+                    copy.Key = item.Key;
+                    copy.Max = item.Max;
+                    scales.Add(copy);
+                }
+            }
+            MonitorScales = scales;
+
+            // Перенос значений одиночного монитора из старых версий.
+            if (legacyId.Length > 0 && FindBaseIndex(MonitorBases, legacyId) < 0)
+            {
+                MonitorBaseSetting migratedBase = new MonitorBaseSetting();
+                migratedBase.Key = legacyId;
+                migratedBase.Percent = BasePercent;
+                MonitorBases.Add(migratedBase);
+            }
+            if (MonitorMaxKey.Length > 0 && MonitorMax > 0 &&
+                FindScaleIndex(MonitorScales, MonitorMaxKey) < 0)
+            {
+                MonitorScaleSetting migratedScale = new MonitorScaleSetting();
+                migratedScale.Key = MonitorMaxKey;
+                migratedScale.Max = MonitorMax;
+                MonitorScales.Add(migratedScale);
+            }
+
+            MonitorDeviceId = null;
+            MonitorMaxKey = null;
+            MonitorMax = 0;
+        }
+
+        static int FindBaseIndex(List<MonitorBaseSetting> list, string key)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i].Key, key, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
+        static int FindScaleIndex(List<MonitorScaleSetting> list, string key)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(list[i].Key, key, StringComparison.OrdinalIgnoreCase)) return i;
+            }
+            return -1;
+        }
+
+        public int GetBasePercent(string key)
+        {
+            if (!string.IsNullOrEmpty(key))
+            {
+                lock (saveGate)
+                {
+                    int index = FindBaseIndex(MonitorBases, key);
+                    if (index >= 0) return MonitorBases[index].Percent;
+                }
+            }
+            return BasePercent;
+        }
+
+        public bool HasBasePercent(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return false;
+            lock (saveGate)
+            {
+                return FindBaseIndex(MonitorBases, key) >= 0;
+            }
+        }
+
+        public void SetBasePercent(string key, int percent)
+        {
+            if (percent < 1) percent = 1;
+            if (percent > 100) percent = 100;
+            if (string.IsNullOrEmpty(key)) return;
+            lock (saveGate)
+            {
+                int index = FindBaseIndex(MonitorBases, key);
+                if (index >= 0)
+                {
+                    MonitorBases[index].Percent = percent;
+                }
+                else
+                {
+                    MonitorBaseSetting item = new MonitorBaseSetting();
+                    item.Key = key;
+                    item.Percent = percent;
+                    MonitorBases.Add(item);
+                }
+            }
+        }
+
+        public int GetMonitorMax(string key)
+        {
+            if (string.IsNullOrEmpty(key)) return 0;
+            lock (saveGate)
+            {
+                int index = FindScaleIndex(MonitorScales, key);
+                if (index >= 0) return MonitorScales[index].Max;
+            }
+            return 0;
+        }
+
+        public void SetMonitorMax(string key, uint maximum)
+        {
+            if (string.IsNullOrEmpty(key)) return;
+            if (maximum == 0 || maximum > Brightness.MaximumVcpValue) return;
+            lock (saveGate)
+            {
+                int index = FindScaleIndex(MonitorScales, key);
+                if (index >= 0)
+                {
+                    MonitorScales[index].Max = (int)maximum;
+                }
+                else
+                {
+                    MonitorScaleSetting item = new MonitorScaleSetting();
+                    item.Key = key;
+                    item.Max = (int)maximum;
+                    MonitorScales.Add(item);
+                }
+            }
         }
 
         Settings Clone()
         {
-            return (Settings)MemberwiseClone();
+            Settings copy = (Settings)MemberwiseClone();
+            if (MonitorDeviceIds != null) copy.MonitorDeviceIds = (string[])MonitorDeviceIds.Clone();
+            copy.MonitorBases = new List<MonitorBaseSetting>();
+            for (int i = 0; i < MonitorBases.Count; i++)
+            {
+                MonitorBaseSetting item = MonitorBases[i];
+                if (item == null) continue;
+                MonitorBaseSetting clone = new MonitorBaseSetting();
+                clone.Key = item.Key;
+                clone.Percent = item.Percent;
+                copy.MonitorBases.Add(clone);
+            }
+            copy.MonitorScales = new List<MonitorScaleSetting>();
+            for (int i = 0; i < MonitorScales.Count; i++)
+            {
+                MonitorScaleSetting item = MonitorScales[i];
+                if (item == null) continue;
+                MonitorScaleSetting clone = new MonitorScaleSetting();
+                clone.Key = item.Key;
+                clone.Max = item.Max;
+                copy.MonitorScales.Add(clone);
+            }
+            return copy;
         }
 
         public void Save()

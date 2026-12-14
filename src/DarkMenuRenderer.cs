@@ -23,7 +23,7 @@ namespace SecondDim
         public override Color ButtonSelectedHighlight { get { return Theme.SurfaceHover; } }
     }
 
-    internal sealed class DarkMenuRenderer : ToolStripProfessionalRenderer
+    internal class DarkMenuRenderer : ToolStripProfessionalRenderer
     {
         public DarkMenuRenderer() : base(new DarkColorTable())
         {

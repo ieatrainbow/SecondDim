@@ -126,9 +126,10 @@ namespace SecondDim
             Log.Write("started, hidden=" + startHidden);
             Log.Write("version " + Application.ProductVersion + " " +
                 Environment.OSVersion.VersionString + " dpi " + Dpi.System(96));
-            Log.Write("settings base=" + settings.BasePercent + " dim=" + settings.DimPercent +
-                " idle=" + settings.IdleSeconds + " ramp=" + settings.RampMs +
-                " fullscreenOnly=" + settings.FullscreenOnly);
+            int selectedCount = settings.MonitorDeviceIds == null ? 0 : settings.MonitorDeviceIds.Length;
+            Log.Write("settings monitors=" + selectedCount + " defaultBase=" + settings.BasePercent +
+                " dim=" + settings.DimPercent + " idle=" + settings.IdleSeconds +
+                " ramp=" + settings.RampMs + " fullscreenOnly=" + settings.FullscreenOnly);
 
             if (!startHidden) ShowForm();
         }

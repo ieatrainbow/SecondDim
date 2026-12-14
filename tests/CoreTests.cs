@@ -45,25 +45,46 @@ namespace SecondDim.Tests
         {
             MonitorInfo primary = Monitor("PRIMARY", @"\\.\DISPLAY1", true);
             MonitorInfo secondary = Monitor("SECOND", @"\\.\DISPLAY2", false);
-            List<MonitorInfo> both = new List<MonitorInfo>();
-            both.Add(primary);
-            both.Add(secondary);
+            MonitorInfo third = Monitor("THIRD", @"\\.\DISPLAY3", false);
+            List<MonitorInfo> all = new List<MonitorInfo>();
+            all.Add(primary);
+            all.Add(secondary);
+            all.Add(third);
 
-            TestProgram.Check(ReferenceEquals(secondary, MonitorPicker.Pick(both, "")),
-                "pick first non-primary without saved key");
-            TestProgram.Check(ReferenceEquals(primary, MonitorPicker.Pick(both, primary.DeviceId)),
-                "pick saved device id");
-            TestProgram.Check(ReferenceEquals(secondary, MonitorPicker.Pick(both, secondary.DeviceName)),
-                "pick saved device name");
-            TestProgram.Check(MonitorPicker.Pick(both, "missing") == null,
-                "missing saved monitor stays missing");
-            TestProgram.Check(MonitorPicker.Pick(new List<MonitorInfo>(), "") == null,
+            List<MonitorInfo> defaults = MonitorPicker.PickMany(all, null);
+            TestProgram.Equal(1, defaults.Count, "pick default count");
+            TestProgram.Check(ReferenceEquals(secondary, defaults[0]),
+                "pick first non-primary without saved keys");
+
+            List<MonitorInfo> one = MonitorPicker.PickMany(all, new string[] { primary.DeviceId });
+            TestProgram.Equal(1, one.Count, "pick saved device id count");
+            TestProgram.Check(ReferenceEquals(primary, one[0]), "pick saved device id");
+
+            List<MonitorInfo> many = MonitorPicker.PickMany(all,
+                new string[] { secondary.DeviceName, third.DeviceId, "missing" });
+            TestProgram.Equal(2, many.Count, "pick several saved keys");
+            TestProgram.Check(ReferenceEquals(secondary, many[0]), "pick saved device name");
+            TestProgram.Check(ReferenceEquals(third, many[1]), "pick second saved monitor");
+
+            List<MonitorInfo> missing = MonitorPicker.PickMany(all, new string[] { "missing" });
+            TestProgram.Equal(0, missing.Count, "missing saved monitor stays missing");
+
+            List<MonitorInfo> none = MonitorPicker.PickMany(all, new string[0]);
+            TestProgram.Equal(0, none.Count, "empty selection picks nothing");
+
+            TestProgram.Equal(0, MonitorPicker.PickMany(new List<MonitorInfo>(), null).Count,
                 "pick from empty list");
 
             List<MonitorInfo> onlyPrimary = new List<MonitorInfo>();
             onlyPrimary.Add(primary);
-            TestProgram.Check(ReferenceEquals(primary, MonitorPicker.Pick(onlyPrimary, "")),
+            List<MonitorInfo> primaryDefault = MonitorPicker.PickMany(onlyPrimary, null);
+            TestProgram.Equal(1, primaryDefault.Count, "pick primary default count");
+            TestProgram.Check(ReferenceEquals(primary, primaryDefault[0]),
                 "pick primary when it is the only monitor");
+
+            TestProgram.Check(MonitorPicker.Matches(primary, primary.DeviceId), "match device id");
+            TestProgram.Check(MonitorPicker.Matches(secondary, secondary.DeviceName), "match device name");
+            TestProgram.Check(!MonitorPicker.Matches(primary, "missing"), "match missing key");
         }
 
         static MonitorInfo Monitor(string deviceId, string deviceName, bool primary)
@@ -181,9 +202,9 @@ namespace SecondDim.Tests
             }
 
             Loc.Set("en");
-            TestProgram.Equal("Monitor", Loc.T("monitor.label"), "EN lookup");
+            TestProgram.Equal("Monitors", Loc.T("monitor.label"), "EN lookup");
             Loc.Set("ru");
-            TestProgram.Equal("Монитор", Loc.T("monitor.label"), "RU lookup");
+            TestProgram.Equal("Мониторы", Loc.T("monitor.label"), "RU lookup");
             Loc.Set("de");
             TestProgram.Equal("ru", Loc.Language, "unknown language falls back");
             TestProgram.Equal("unknown.key", Loc.T("unknown.key"), "unknown key");
