@@ -17,6 +17,9 @@ namespace SecondDim
         volatile bool paused;
         volatile bool disposed;
         volatile bool testActive;
+        // Яркость могла быть изменена, даже если dimmed уже сброшен после ошибки.
+        // По этому флагу выход пытается вернуть исходную яркость.
+        volatile bool mayBeDimmed;
         volatile string lastError;
 
         // DDC/CI не принимает параллельные команды. busy = 0 — операция завершена,
@@ -90,12 +93,14 @@ namespace SecondDim
         {
             if (busy != 0) return;
 
-            if (dimmed && brightness != null)
+            if ((dimmed || mayBeDimmed) && brightness != null)
             {
+                mayBeDimmed = true;
                 try
                 {
                     if (brightness.SetPercent(settings.BasePercent, 500))
                     {
+                        mayBeDimmed = false;
                         ClearError();
                         Log.Write("monitor switch restore " + settings.BasePercent + "%");
                     }
@@ -112,6 +117,8 @@ namespace SecondDim
 
             dimmed = false;
             lastBrightness = -1;
+            // Новый монитор этой программой ещё не затемнялся.
+            mayBeDimmed = false;
 
             List<MonitorInfo> list = MonitorList.Enumerate();
             MonitorInfo found = MonitorPicker.Pick(list, settings.MonitorDeviceId);
@@ -184,12 +191,14 @@ namespace SecondDim
                 if (current <= settings.DimPercent + 2)
                 {
                     int restore = settings.BasePercent;
+                    mayBeDimmed = true;
                     // Короткий переход при старте.
                     if (!target.SetPercent(restore, 800, IsExiting))
                     {
                         if (!disposed) RaiseError("error.ddc");
                         return;
                     }
+                    mayBeDimmed = false;
                     current = restore;
                     Log.Write("startup restore " + current + "%");
                 }
@@ -250,7 +259,7 @@ namespace SecondDim
                 && watcher.HasFullscreenOutside(monitor);
 
             if (shouldDim && !dimmed) BeginTransition(true);
-            else if (!shouldDim && dimmed) BeginTransition(false);
+            else if (!shouldDim && (dimmed || mayBeDimmed)) BeginTransition(false);
         }
 
         void BeginTransition(bool dim)
@@ -260,6 +269,7 @@ namespace SecondDim
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
 
             dimmed = dim;
+            mayBeDimmed = true;
             int target = dim ? settings.DimPercent : settings.BasePercent;
             if (dim && target >= settings.BasePercent) target = Math.Max(0, settings.BasePercent - 1);
             int rampMs = settings.RampMs;
@@ -291,6 +301,7 @@ namespace SecondDim
                 }
                 else
                 {
+                    if (!dim) mayBeDimmed = false;
                     lastBrightness = value;
                     ClearError();
                     Log.Write(dim ? "dim " + value + "%" : "restore " + value + "%");
@@ -308,6 +319,7 @@ namespace SecondDim
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
 
             testActive = true;
+            mayBeDimmed = true;
             int dimPercent = settings.DimPercent;
             int basePercent = settings.BasePercent;
             int rampMs = settings.RampMs;
@@ -337,6 +349,7 @@ namespace SecondDim
 
                     if (target.SetPercent(basePercent, rampMs, IsExiting))
                     {
+                        mayBeDimmed = false;
                         lastBrightness = basePercent;
                         dimmed = false;
                         lastActivity = Environment.TickCount;
@@ -411,13 +424,14 @@ namespace SecondDim
             WaitForIdle(3000);
 
             Brightness target = brightness;
-            if (target != null && (dimmed || wasTesting))
+            if (target != null && (dimmed || wasTesting || mayBeDimmed))
             {
                 try
                 {
                     // Короткий переход при выходе.
                     if (target.SetPercent(settings.BasePercent, 500))
                     {
+                        mayBeDimmed = false;
                         Log.Write("exit restore " + settings.BasePercent + "%");
                     }
                     else
