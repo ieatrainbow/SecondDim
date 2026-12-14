@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 
 namespace SecondDim
 {
@@ -21,11 +22,28 @@ namespace SecondDim
         static Font small;
         static Font title;
 
+        static readonly string Family = FindFamily();
+
+        // Cascadia Mono есть в Windows 11. На Windows 10 её может не быть,
+        // поэтому запасной вариант — Consolas, он входит в Windows 7 и новее.
+        static string FindFamily()
+        {
+            using (InstalledFontCollection fonts = new InstalledFontCollection())
+            {
+                foreach (FontFamily family in fonts.Families)
+                {
+                    if (string.Equals(family.Name, "Cascadia Mono", StringComparison.OrdinalIgnoreCase))
+                        return family.Name;
+                }
+            }
+            return "Consolas";
+        }
+
         public static Font Body
         {
             get
             {
-                if (body == null) body = new Font("Segoe UI", 9.75f, FontStyle.Regular, GraphicsUnit.Point);
+                if (body == null) body = new Font(Family, 9.75f, FontStyle.Regular, GraphicsUnit.Point);
                 return body;
             }
         }
@@ -34,7 +52,7 @@ namespace SecondDim
         {
             get
             {
-                if (small == null) small = new Font("Segoe UI", 8.25f, FontStyle.Regular, GraphicsUnit.Point);
+                if (small == null) small = new Font(Family, 8.25f, FontStyle.Regular, GraphicsUnit.Point);
                 return small;
             }
         }
@@ -43,7 +61,7 @@ namespace SecondDim
         {
             get
             {
-                if (title == null) title = new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Point);
+                if (title == null) title = new Font(Family, 10.5f, FontStyle.Regular, GraphicsUnit.Point);
                 return title;
             }
         }

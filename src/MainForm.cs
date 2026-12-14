@@ -26,13 +26,13 @@ namespace SecondDim
     internal sealed class MainForm : Form
     {
         const int PadLeft = 20;
-        const int FieldLeft = 160;
-        const int FieldWidth = 260;
+        const int FieldLeft = 180;
+        const int FieldWidth = 276;
         const int SliderWidth = 192;
-        const int NumLeft = 360;
-        const int NumWidth = 64;
-        const int UnitLeft = 428;
-        const int UnitWidth = 30;
+        const int NumLeft = 380;
+        const int NumWidth = 72;
+        const int UnitLeft = 456;
+        const int UnitWidth = 38;
         const int RowPitch = 44;
         const int FirstRow = 20;
         const int BottomTop = 292;
@@ -99,7 +99,7 @@ namespace SecondDim
             Font = Theme.Body;
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
-            ClientSize = new Size(480, 342);
+            ClientSize = new Size(514, 342);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
