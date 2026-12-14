@@ -87,6 +87,12 @@ namespace SecondDim
             Rectangle textRect = new Rectangle(textLeft, 0, Math.Max(0, Width - textLeft), Height);
             TextRenderer.DrawText(g, Text, Font, textRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+
+            if (focused)
+            {
+                RectangleF ring = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
+                Theme.StrokeRoundRect(g, ring, Dpi.Scale(this, 4f), Theme.Text);
+            }
         }
 
         protected override void OnMouseEnter(EventArgs e)
