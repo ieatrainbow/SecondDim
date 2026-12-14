@@ -78,6 +78,7 @@ namespace SecondDim.Tests
         static void RawValues()
         {
             TestProgram.Equal(35u, Brightness.ToRaw(35, 100), "raw 35 of 100");
+            TestProgram.Equal(128u, Brightness.ToRaw(50, 255), "raw 50 of 255");
             TestProgram.Equal(30u, Brightness.ToRaw(15, 200), "raw 15 of 200");
             TestProgram.Equal(0u, Brightness.ToRaw(0, 100), "raw 0");
             TestProgram.Equal(100u, Brightness.ToRaw(100, 100), "raw 100");
@@ -172,6 +173,18 @@ namespace SecondDim.Tests
             Loc.Set("de");
             TestProgram.Equal("ru", Loc.Language, "unknown language falls back");
             TestProgram.Equal("unknown.key", Loc.T("unknown.key"), "unknown key");
+
+            string[] tips = { "tray.tip.normal", "tray.tip.dimmed", "tray.tip.paused", "tray.tip.off" };
+            Loc.Set("ru");
+            for (int i = 0; i < tips.Length; i++)
+            {
+                TestProgram.Check(Loc.T(tips[i]).Length <= 63, "tray text length ru " + tips[i]);
+            }
+            Loc.Set("en");
+            for (int i = 0; i < tips.Length; i++)
+            {
+                TestProgram.Check(Loc.T(tips[i]).Length <= 63, "tray text length en " + tips[i]);
+            }
             Loc.Set("ru");
         }
 

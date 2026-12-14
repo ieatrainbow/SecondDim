@@ -306,7 +306,7 @@ namespace SecondDim
             }
         }
 
-        static string BuildCommand(bool startMinimized)
+        internal static string BuildCommand(bool startMinimized)
         {
             string command = "\"" + System.Windows.Forms.Application.ExecutablePath + "\"";
             if (startMinimized) command += " --tray";

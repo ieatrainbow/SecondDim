@@ -17,6 +17,7 @@ namespace SecondDim.Tests
             RoundTrip();
             FileRoundTrip();
             CorruptFile();
+            AutostartCommand();
             BrokenJson();
         }
 
@@ -223,6 +224,20 @@ namespace SecondDim.Tests
             {
                 Directory.Delete(dir, true);
             }
+        }
+
+        static void AutostartCommand()
+        {
+            string plain = Autostart.BuildCommand(false);
+            TestProgram.Check(plain.StartsWith("\"", StringComparison.Ordinal), "autostart command opens quote");
+            TestProgram.Check(plain.EndsWith("\"", StringComparison.Ordinal), "autostart command closes quote");
+            TestProgram.Check(plain.IndexOf("--tray", StringComparison.Ordinal) < 0,
+                "autostart command without tray");
+
+            string tray = Autostart.BuildCommand(true);
+            TestProgram.Check(tray.StartsWith("\"", StringComparison.Ordinal), "tray command opens quote");
+            TestProgram.Check(tray.EndsWith("\" --tray", StringComparison.Ordinal),
+                "tray command adds the argument");
         }
 
         static void BrokenJson()
