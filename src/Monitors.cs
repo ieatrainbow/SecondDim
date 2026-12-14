@@ -14,6 +14,13 @@ namespace SecondDim
         public Rectangle Bounds;
         public int PhysicalWidth;
         public int PhysicalHeight;
+
+        // Устойчивый ключ для настроек. DeviceName нужен, если Windows
+        // не вернула DeviceID для монитора.
+        public string Key
+        {
+            get { return DeviceId.Length > 0 ? DeviceId : DeviceName; }
+        }
     }
 
     internal static class MonitorList
@@ -65,11 +72,12 @@ namespace SecondDim
             return "";
         }
 
-        public static IntPtr FindHandle(string deviceId, string hardwareId, bool primary)
+        public static IntPtr FindHandle(string deviceId, string hardwareId, string deviceName, bool primary)
         {
             IntPtr found = IntPtr.Zero;
             string wantId = deviceId ?? "";
             string wantHw = hardwareId ?? "";
+            string wantName = deviceName ?? "";
 
             Native.MonitorEnumProc cb = delegate(IntPtr hMon, IntPtr hdc, IntPtr rect, IntPtr data)
             {
@@ -84,8 +92,11 @@ namespace SecondDim
 
                 bool match = false;
                 if (wantId.Length > 0 && string.Equals(id, wantId, StringComparison.OrdinalIgnoreCase)) match = true;
-                if (!match && wantHw.Length > 0 && ParseHardwareId(id) == wantHw) match = true;
-                if (!match && wantId.Length == 0 && wantHw.Length == 0)
+                if (!match && wantHw.Length > 0 &&
+                    string.Equals(ParseHardwareId(id), wantHw, StringComparison.OrdinalIgnoreCase)) match = true;
+                if (!match && wantName.Length > 0 &&
+                    string.Equals(mi.szDevice, wantName, StringComparison.OrdinalIgnoreCase)) match = true;
+                if (!match && wantId.Length == 0 && wantHw.Length == 0 && wantName.Length == 0)
                 {
                     bool isPrimary = (mi.dwFlags & Native.MONITORINFOF_PRIMARY) != 0;
                     match = isPrimary == primary;
@@ -104,24 +115,54 @@ namespace SecondDim
         }
     }
 
+    // Выбирает монитор для настроек. Если сохранённый ключ не найден,
+    // другой монитор не подставляется: пользователь должен выбрать его сам.
+    internal static class MonitorPicker
+    {
+        public static MonitorInfo Pick(List<MonitorInfo> list, string savedKey)
+        {
+            if (list == null || list.Count == 0) return null;
+
+            if (!string.IsNullOrEmpty(savedKey))
+            {
+                for (int i = 0; i < list.Count; i++)
+                {
+                    MonitorInfo info = list[i];
+                    if (string.Equals(info.DeviceId, savedKey, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(info.DeviceName, savedKey, StringComparison.OrdinalIgnoreCase))
+                        return info;
+                }
+                return null;
+            }
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (!list[i].IsPrimary) return list[i];
+            }
+            return list[0];
+        }
+    }
+
     internal sealed class Brightness
     {
         readonly string deviceId;
         readonly string hardwareId;
+        readonly string deviceName;
         readonly bool primary;
         uint lastMaximum;
 
-        public Brightness(string deviceId, string hardwareId, bool primary)
+        public Brightness(string deviceId, string hardwareId, string deviceName, bool primary)
         {
             this.deviceId = deviceId;
             this.hardwareId = hardwareId;
+            this.deviceName = deviceName;
             this.primary = primary;
         }
 
         Native.PHYSICAL_MONITOR[] Open(out uint count)
         {
             count = 0;
-            IntPtr hMon = MonitorList.FindHandle(deviceId, hardwareId, primary);
+            IntPtr hMon = MonitorList.FindHandle(deviceId, hardwareId, deviceName, primary);
             if (hMon == IntPtr.Zero) return null;
             uint n;
             if (!Native.GetNumberOfPhysicalMonitorsFromHMONITOR(hMon, out n) || n == 0) return null;

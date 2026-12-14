@@ -24,7 +24,7 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 
 | Element | Description |
 | --- | --- |
-| Monitor | Selects the monitor to dim. The list shows the hardware code and resolution. The primary monitor is marked. The button on the right refreshes the list |
+| Monitor | Selects the monitor to dim. The list shows the hardware code, port, and resolution. The primary monitor is marked. The button on the right refreshes the list |
 | Base brightness | Brightness as a DDC/CI percentage, 1 to 100%. Set with the slider or the number field |
 | Dimmed brightness | Brightness after dimming, 0% to base minus 1%. Set with the slider or the number field |
 | Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
@@ -35,6 +35,8 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level. The button is unavailable when no monitor is found |
 | Auto-dim | Turns automation on and off. It is on at startup |
+
+If the saved monitor is not found, the app shows "Monitor not found" and does not select another monitor automatically. Select a monitor in the list. On the first launch without a saved choice, the app selects the first non-primary monitor.
 
 The monitor cannot be changed while a brightness transition or test is running.
 

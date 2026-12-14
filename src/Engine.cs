@@ -114,39 +114,27 @@ namespace SecondDim
             lastBrightness = -1;
 
             List<MonitorInfo> list = MonitorList.Enumerate();
-            MonitorInfo found = null;
-            for (int i = 0; i < list.Count; i++)
-            {
-                if (settings.MonitorDeviceId.Length > 0 &&
-                    string.Equals(list[i].DeviceId, settings.MonitorDeviceId, StringComparison.OrdinalIgnoreCase))
-                {
-                    found = list[i];
-                    break;
-                }
-            }
-
-            if (found == null)
-            {
-                for (int i = 0; i < list.Count; i++)
-                {
-                    if (!list[i].IsPrimary)
-                    {
-                        found = list[i];
-                        break;
-                    }
-                }
-            }
-
-            if (found == null && list.Count > 0) found = list[0];
+            MonitorInfo found = MonitorPicker.Pick(list, settings.MonitorDeviceId);
 
             monitor = found;
-            brightness = found == null ? null : new Brightness(found.DeviceId, found.HardwareId, found.IsPrimary);
+            brightness = found == null
+                ? null
+                : new Brightness(found.DeviceId, found.HardwareId, found.DeviceName, found.IsPrimary);
             lastActivity = Environment.TickCount;
             hasCursor = false;
             lastX = 0;
             lastY = 0;
-            if (found == null) Log.Write("monitor: none");
-            else Log.Write("monitor: " + found.HardwareId + " " + found.DeviceName + " " + found.PhysicalWidth + "x" + found.PhysicalHeight);
+            if (found == null)
+            {
+                Log.Write(string.IsNullOrEmpty(settings.MonitorDeviceId)
+                    ? "monitor: none"
+                    : "monitor not found " + settings.MonitorDeviceId);
+            }
+            else
+            {
+                Log.Write("monitor: " + found.HardwareId + " " + found.DeviceName + " " +
+                    found.PhysicalWidth + "x" + found.PhysicalHeight);
+            }
             OnChanged();
         }
 

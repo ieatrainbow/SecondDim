@@ -10,6 +10,8 @@ namespace SecondDim.Tests
         public static void Run()
         {
             HardwareId();
+            MonitorKeys();
+            MonitorPick();
             RawValues();
             RampSteps();
             FullscreenBounds();
@@ -23,6 +25,52 @@ namespace SecondDim.Tests
                 "hardware id");
             TestProgram.Equal("", MonitorList.ParseHardwareId(""), "empty hardware id");
             TestProgram.Equal("", MonitorList.ParseHardwareId("MONITOR"), "hardware id without slash");
+        }
+
+        static void MonitorKeys()
+        {
+            MonitorInfo withId = new MonitorInfo();
+            withId.DeviceId = @"MONITOR\DELA1B2\{4d36e96e-e325-11ce-bfc1-08002be10318}";
+            withId.DeviceName = @"\\.\DISPLAY1";
+            TestProgram.Equal(withId.DeviceId, withId.Key, "monitor key uses device id");
+
+            MonitorInfo withoutId = new MonitorInfo();
+            withoutId.DeviceName = @"\\.\DISPLAY2";
+            TestProgram.Equal(withoutId.DeviceName, withoutId.Key, "monitor key falls back to device name");
+        }
+
+        static void MonitorPick()
+        {
+            MonitorInfo primary = Monitor("PRIMARY", @"\\.\DISPLAY1", true);
+            MonitorInfo secondary = Monitor("SECOND", @"\\.\DISPLAY2", false);
+            List<MonitorInfo> both = new List<MonitorInfo>();
+            both.Add(primary);
+            both.Add(secondary);
+
+            TestProgram.Check(ReferenceEquals(secondary, MonitorPicker.Pick(both, "")),
+                "pick first non-primary without saved key");
+            TestProgram.Check(ReferenceEquals(primary, MonitorPicker.Pick(both, primary.DeviceId)),
+                "pick saved device id");
+            TestProgram.Check(ReferenceEquals(secondary, MonitorPicker.Pick(both, secondary.DeviceName)),
+                "pick saved device name");
+            TestProgram.Check(MonitorPicker.Pick(both, "missing") == null,
+                "missing saved monitor stays missing");
+            TestProgram.Check(MonitorPicker.Pick(new List<MonitorInfo>(), "") == null,
+                "pick from empty list");
+
+            List<MonitorInfo> onlyPrimary = new List<MonitorInfo>();
+            onlyPrimary.Add(primary);
+            TestProgram.Check(ReferenceEquals(primary, MonitorPicker.Pick(onlyPrimary, "")),
+                "pick primary when it is the only monitor");
+        }
+
+        static MonitorInfo Monitor(string deviceId, string deviceName, bool primary)
+        {
+            MonitorInfo info = new MonitorInfo();
+            info.DeviceId = deviceId;
+            info.DeviceName = deviceName;
+            info.IsPrimary = primary;
+            return info;
         }
 
         static void RawValues()

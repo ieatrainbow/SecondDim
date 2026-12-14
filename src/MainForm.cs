@@ -16,8 +16,14 @@ namespace SecondDim
 
         public override string ToString()
         {
-            string name = Info.HardwareId.Length > 0 ? Info.HardwareId : Info.DeviceName;
-            string text = name + " — " + Info.PhysicalWidth + "x" + Info.PhysicalHeight;
+            string text;
+            if (Info.HardwareId.Length > 0 && Info.DeviceName.Length > 0)
+                text = Info.HardwareId + " · " + Info.DeviceName;
+            else if (Info.HardwareId.Length > 0)
+                text = Info.HardwareId;
+            else
+                text = Info.DeviceName;
+            text += " — " + Info.PhysicalWidth + "x" + Info.PhysicalHeight;
             if (Info.IsPrimary) text += " (" + Loc.T("monitor.primary") + ")";
             return text;
         }
@@ -363,21 +369,13 @@ namespace SecondDim
                 List<MonitorInfo> list = MonitorList.Enumerate();
                 listedMonitors = list;
                 List<string> labels = new List<string>();
+                MonitorInfo chosen = MonitorPicker.Pick(list, keep);
                 int select = -1;
                 for (int i = 0; i < list.Count; i++)
                 {
-                    MonitorItem item = new MonitorItem(list[i]);
-                    labels.Add(item.ToString());
-                    if (keep.Length > 0 && string.Equals(list[i].DeviceId, keep, StringComparison.OrdinalIgnoreCase)) select = i;
+                    labels.Add(new MonitorItem(list[i]).ToString());
+                    if (ReferenceEquals(list[i], chosen)) select = i;
                 }
-                if (select < 0 && list.Count > 0)
-                {
-                    for (int i = 0; i < list.Count; i++)
-                    {
-                        if (keep.Length == 0 && !list[i].IsPrimary) { select = i; break; }
-                    }
-                }
-                if (select < 0 && labels.Count > 0) select = 0;
 
                 selectMonitor.SetItems(labels);
                 selectMonitor.SelectedIndex = select;
@@ -400,7 +398,7 @@ namespace SecondDim
             int index = selectMonitor.SelectedIndex;
             if (index >= 0 && index < listedMonitors.Count)
             {
-                settings.MonitorDeviceId = listedMonitors[index].DeviceId;
+                settings.MonitorDeviceId = listedMonitors[index].Key;
                 SaveNow();
                 engine.Resolve();
             }
