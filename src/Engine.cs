@@ -313,13 +313,20 @@ namespace SecondDim
             if (activity) lastActivity = Environment.TickCount;
 
             int idleMs = unchecked(Environment.TickCount - lastActivity);
-            bool shouldDim = !paused
-                && !foregroundOn
-                && idleMs >= settings.IdleSeconds * 1000
-                && watcher.HasFullscreenOutside(monitor);
+            bool shouldDim = ShouldDim(paused, foregroundOn, idleMs, settings.IdleSeconds,
+                delegate { return watcher.HasFullscreenOutside(monitor); });
 
             if (shouldDim && !dimmed) BeginTransition(true);
             else if (!shouldDim && (dimmed || mayBeDimmed)) BeginTransition(false);
+        }
+
+        internal static bool ShouldDim(bool paused, bool foregroundOn, int idleMs, int idleSeconds,
+            Func<bool> fullscreenOutside)
+        {
+            return !paused
+                && !foregroundOn
+                && idleMs >= idleSeconds * 1000
+                && fullscreenOutside();
         }
 
         void BeginTransition(bool dim)

@@ -15,6 +15,7 @@ namespace SecondDim.Tests
             RawValues();
             VcpReading();
             RampSteps();
+            DimCondition();
             FullscreenBounds();
             Locations();
         }
@@ -100,6 +101,25 @@ namespace SecondDim.Tests
             TestProgram.Equal(5, Brightness.RampSteps(200), "ramp steps 200");
             TestProgram.Equal(4, Brightness.RampSteps(100), "ramp steps 100");
             TestProgram.Equal(4, Brightness.RampSteps(0), "ramp steps 0");
+        }
+
+        static void DimCondition()
+        {
+            Func<bool> outside = delegate { return true; };
+            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, outside), "dim when idle");
+            TestProgram.Check(Engine.ShouldDim(false, false, 119999, 120, outside) == false, "dim before idle");
+            TestProgram.Check(Engine.ShouldDim(true, false, 120000, 120, outside) == false, "dim when paused");
+            TestProgram.Check(Engine.ShouldDim(false, true, 120000, 120, outside) == false, "dim with foreground");
+            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, delegate { return false; }) == false,
+                "dim without fullscreen");
+
+            bool called = false;
+            Engine.ShouldDim(true, false, 0, 120, delegate
+            {
+                called = true;
+                return true;
+            });
+            TestProgram.Check(!called, "fullscreen check skipped when paused");
         }
 
         static void FullscreenBounds()
