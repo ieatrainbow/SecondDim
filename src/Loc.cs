@@ -62,7 +62,8 @@ namespace SecondDim
             { "tray.close.text", "SecondDim работает в трее. Выход — в меню значка." },
             { "error.ddc", "Монитор не отвечает на команды яркости (DDC/CI)." },
             { "error.autostart", "Не удалось изменить автозапуск в реестре." },
-            { "error.settings", "Не удалось прочитать настройки. Использованы значения по умолчанию. Подробности в журнале." }
+            { "error.settings", "Не удалось прочитать настройки. Использованы значения по умолчанию. Подробности в журнале." },
+            { "error.unexpected", "Произошла непредвиденная ошибка. Приложение будет закрыто. Подробности в журнале." }
         };
 
         static readonly Dictionary<string, string> En = new Dictionary<string, string>
@@ -103,7 +104,8 @@ namespace SecondDim
             { "tray.close.text", "SecondDim is running in the tray. Exit from the tray menu." },
             { "error.ddc", "The monitor is not responding to brightness commands (DDC/CI)." },
             { "error.autostart", "Could not update the autostart registry entry." },
-            { "error.settings", "Could not read the settings. Default values are used. See the log for details." }
+            { "error.settings", "Could not read the settings. Default values are used. See the log for details." },
+            { "error.unexpected", "An unexpected error occurred. The app will close. See the log for details." }
         };
     }
 }

@@ -24,6 +24,7 @@ namespace SecondDim
         volatile bool displayPending;
         volatile bool resumePending;
         bool errorBalloonShown;
+        bool shuttingDown;
 
         public TrayContext(Settings settings, bool startHidden)
         {
@@ -123,6 +124,10 @@ namespace SecondDim
             UpdateTray();
 
             Log.Write("started, hidden=" + startHidden);
+            Log.Write("version " + Application.ProductVersion + " " +
+                Environment.OSVersion.VersionString + " dpi " + Dpi.System(96));
+            Log.Write("settings base=" + settings.BasePercent + " dim=" + settings.DimPercent +
+                " idle=" + settings.IdleSeconds + " ramp=" + settings.RampMs);
 
             if (!startHidden) ShowForm();
         }
@@ -197,14 +202,27 @@ namespace SecondDim
             if (tray.Text != tip) tray.Text = tip;
         }
 
+        void Shutdown()
+        {
+            if (shuttingDown) return;
+            shuttingDown = true;
+            try
+            {
+                uiTimer.Stop();
+                if (form != null && !form.IsDisposed) form.FlushSettings();
+                engine.Dispose();
+                if (form != null && !form.IsDisposed) form.Dispose();
+            }
+            catch (Exception ex)
+            {
+                Log.Write(ex);
+            }
+        }
+
         void ExitApp()
         {
-            uiTimer.Stop();
-            if (form != null && !form.IsDisposed) form.FlushSettings();
-            engine.Dispose();
+            Shutdown();
             tray.Visible = false;
-            tray.Dispose();
-            if (form != null && !form.IsDisposed) form.Dispose();
             Log.Write("exit");
             ExitThread();
         }
@@ -213,6 +231,7 @@ namespace SecondDim
         {
             if (disposing)
             {
+                Shutdown();
                 try
                 {
                     SystemEvents.DisplaySettingsChanged -= DisplayChanged;

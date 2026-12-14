@@ -36,6 +36,15 @@ namespace SecondDim
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+                Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
+                {
+                    HandleUnexpected(e.Exception);
+                };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object sender, UnhandledExceptionEventArgs e)
+                {
+                    HandleBackgroundException(e.ExceptionObject);
+                };
 
                 Settings.Migrate();
                 Settings settings = Settings.Load();
@@ -78,6 +87,39 @@ namespace SecondDim
                     MessageBox.Show(ex.Message, "SecondDim", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             }
+        }
+
+        static void HandleUnexpected(Exception ex)
+        {
+            if (ex != null) Log.Write(ex);
+            try
+            {
+                MessageBox.Show(Loc.T("error.unexpected"), "SecondDim",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            catch (Exception messageEx)
+            {
+                Log.Write(messageEx);
+            }
+            try
+            {
+                Application.Exit();
+            }
+            catch (Exception exitEx)
+            {
+                Log.Write(exitEx);
+            }
+        }
+
+        static void HandleBackgroundException(object error)
+        {
+            Exception ex = error as Exception;
+            if (ex != null)
+            {
+                Log.Write(ex);
+                return;
+            }
+            Log.Write("unhandled " + error);
         }
     }
 }
