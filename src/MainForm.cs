@@ -68,9 +68,12 @@ namespace SecondDim
         DarkSwitch switchAutomation;
         ToolTip toolTip;
 
+        readonly System.Windows.Forms.Timer saveTimer = new System.Windows.Forms.Timer();
+
         bool loading;
         bool syncing;
         bool updatingAutomation;
+        bool savePending;
 
         public event EventHandler LanguageChanged;
         public event EventHandler HiddenToTray;
@@ -79,6 +82,15 @@ namespace SecondDim
         {
             this.settings = settings;
             this.engine = engine;
+
+            // Ползунки меняются часто; сохраняем настройки после короткой паузы.
+            saveTimer.Interval = 400;
+            saveTimer.Tick += delegate
+            {
+                saveTimer.Stop();
+                savePending = false;
+                settings.Save();
+            };
 
             BuildUi();
             LoadValues();
@@ -318,7 +330,7 @@ namespace SecondDim
             if (selectMonitor.SelectedIndex >= 0 && selectMonitor.SelectedIndex < list.Count)
             {
                 settings.MonitorDeviceId = list[selectMonitor.SelectedIndex].DeviceId;
-                settings.Save();
+                SaveNow();
                 engine.Resolve();
             }
             UpdateStatus();
@@ -359,7 +371,7 @@ namespace SecondDim
             sliderDim.Maximum = limit;
             numDim.Maximum = limit;
             settings.DimPercent = numDim.Value;
-            settings.Save();
+            SaveSoon();
         }
 
         void SliderDimChanged(object sender, EventArgs e)
@@ -369,7 +381,7 @@ namespace SecondDim
             try { numDim.Value = sliderDim.Value; }
             finally { syncing = false; }
             settings.DimPercent = numDim.Value;
-            settings.Save();
+            SaveSoon();
         }
 
         void NumberDimChanged(object sender, EventArgs e)
@@ -379,7 +391,7 @@ namespace SecondDim
             try { sliderDim.Value = numDim.Value; }
             finally { syncing = false; }
             settings.DimPercent = numDim.Value;
-            settings.Save();
+            SaveSoon();
         }
 
         void SliderIdleChanged(object sender, EventArgs e)
@@ -389,7 +401,7 @@ namespace SecondDim
             try { numIdle.Value = sliderIdle.Value; }
             finally { syncing = false; }
             settings.IdleSeconds = numIdle.Value;
-            settings.Save();
+            SaveSoon();
         }
 
         void NumberIdleChanged(object sender, EventArgs e)
@@ -399,14 +411,14 @@ namespace SecondDim
             try { sliderIdle.Value = numIdle.Value; }
             finally { syncing = false; }
             settings.IdleSeconds = numIdle.Value;
-            settings.Save();
+            SaveSoon();
         }
 
         void AutostartChanged(object sender, EventArgs e)
         {
             if (loading) return;
             settings.Autostart = checkAutostart.Checked;
-            settings.Save();
+            SaveNow();
             Autostart.Apply(settings.Autostart, settings.StartMinimized);
         }
 
@@ -414,7 +426,7 @@ namespace SecondDim
         {
             if (loading) return;
             settings.StartMinimized = checkStartMin.Checked;
-            settings.Save();
+            SaveNow();
             if (settings.Autostart) Autostart.Apply(true, settings.StartMinimized);
         }
 
@@ -428,11 +440,30 @@ namespace SecondDim
         {
             settings.Language = settings.Language == "en" ? "ru" : "en";
             Loc.Set(settings.Language);
-            settings.Save();
+            SaveNow();
             Log.Write("language " + settings.Language);
             ApplyLanguage();
             EventHandler handler = LanguageChanged;
             if (handler != null) handler(this, EventArgs.Empty);
+        }
+
+        void SaveSoon()
+        {
+            savePending = true;
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
+
+        void SaveNow()
+        {
+            saveTimer.Stop();
+            savePending = false;
+            settings.Save();
+        }
+
+        public void FlushSettings()
+        {
+            if (savePending) SaveNow();
         }
 
         void ShowInfo()
@@ -565,7 +596,14 @@ namespace SecondDim
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing && toolTip != null) toolTip.Dispose();
+            if (disposing)
+            {
+                saveTimer.Stop();
+                if (savePending) settings.Save();
+                savePending = false;
+                saveTimer.Dispose();
+                if (toolTip != null) toolTip.Dispose();
+            }
             base.Dispose(disposing);
         }
     }

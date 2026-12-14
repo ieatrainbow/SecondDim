@@ -138,6 +138,7 @@ namespace SecondDim
         void ExitApp()
         {
             uiTimer.Stop();
+            if (form != null && !form.IsDisposed) form.FlushSettings();
             engine.Dispose();
             tray.Visible = false;
             tray.Dispose();

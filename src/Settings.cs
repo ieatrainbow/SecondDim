@@ -19,6 +19,9 @@ namespace SecondDim
         [DataMember] public bool CloseHintShown;
         [DataMember] public string Language = "ru";
 
+        // Фоновое чтение при старте и окно настроек могут сохранять одновременно.
+        static readonly object saveGate = new object();
+
         public static string Folder
         {
             get
@@ -67,22 +70,25 @@ namespace SecondDim
         {
             try
             {
-                if (!File.Exists(FilePath)) return new Settings();
-                DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
-                using (FileStream fs = File.OpenRead(FilePath))
+                lock (saveGate)
                 {
-                    // Пропускаем метку BOM, если файл сохранён сторонним редактором.
-                    if (fs.Length >= 3)
+                    if (!File.Exists(FilePath)) return new Settings();
+                    DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+                    using (FileStream fs = File.OpenRead(FilePath))
                     {
-                        int b1 = fs.ReadByte();
-                        int b2 = fs.ReadByte();
-                        int b3 = fs.ReadByte();
-                        if (!(b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)) fs.Position = 0;
+                        // Пропускаем метку BOM, если файл сохранён сторонним редактором.
+                        if (fs.Length >= 3)
+                        {
+                            int b1 = fs.ReadByte();
+                            int b2 = fs.ReadByte();
+                            int b3 = fs.ReadByte();
+                            if (!(b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)) fs.Position = 0;
+                        }
+                        Settings s = (Settings)ser.ReadObject(fs);
+                        if (s == null) return new Settings();
+                        s.Normalize();
+                        return s;
                     }
-                    Settings s = (Settings)ser.ReadObject(fs);
-                    if (s == null) return new Settings();
-                    s.Normalize();
-                    return s;
                 }
             }
             catch (Exception ex)
@@ -105,24 +111,68 @@ namespace SecondDim
             if (MonitorDeviceId == null) MonitorDeviceId = "";
         }
 
+        Settings Clone()
+        {
+            return (Settings)MemberwiseClone();
+        }
+
         public void Save()
         {
+            string tmp = null;
             try
             {
-                Normalize();
-                Directory.CreateDirectory(Folder);
-                DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
-                string tmp = FilePath + ".tmp";
-                using (FileStream fs = File.Create(tmp))
+                lock (saveGate)
                 {
-                    ser.WriteObject(fs, this);
+                    Normalize();
+                    Settings copy = Clone();
+                    Directory.CreateDirectory(Folder);
+                    DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+                    tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                    using (FileStream fs = File.Create(tmp))
+                    {
+                        ser.WriteObject(fs, copy);
+                    }
+                    if (File.Exists(FilePath))
+                    {
+                        try
+                        {
+                            File.Replace(tmp, FilePath, null);
+                        }
+                        catch (IOException)
+                        {
+                            // Не все файловые системы поддерживают атомарную замену.
+                            File.Delete(FilePath);
+                            File.Move(tmp, FilePath);
+                        }
+                        catch (PlatformNotSupportedException)
+                        {
+                            File.Delete(FilePath);
+                            File.Move(tmp, FilePath);
+                        }
+                    }
+                    else
+                    {
+                        File.Move(tmp, FilePath);
+                    }
+                    tmp = null;
                 }
-                if (File.Exists(FilePath)) File.Delete(FilePath);
-                File.Move(tmp, FilePath);
             }
             catch (Exception ex)
             {
                 Log.Write(ex);
+            }
+            finally
+            {
+                if (tmp != null)
+                {
+                    try
+                    {
+                        if (File.Exists(tmp)) File.Delete(tmp);
+                    }
+                    catch
+                    {
+                    }
+                }
             }
         }
     }

@@ -18,7 +18,7 @@ Download `SecondDim.exe` or build it with `build.cmd`. Run the file.
 
 ## Settings window
 
-Dark theme. Settings are saved immediately. There is no "Save" button.
+Dark theme. Settings are saved automatically. There is no "Save" button.
 
 | Element | Description |
 | --- | --- |
