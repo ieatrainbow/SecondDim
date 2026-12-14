@@ -40,7 +40,7 @@ namespace SecondDim
         public override Size GetPreferredSize(Size proposedSize)
         {
             Size text = TextRenderer.MeasureText(Text, Font);
-            return new Size(text.Width + 32, 22);
+            return new Size(text.Width + Dpi.Scale(this, 32), Dpi.Scale(this, 22));
         }
 
         protected override void OnTextChanged(EventArgs e)
@@ -54,7 +54,8 @@ namespace SecondDim
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-            int size = 18;
+            float scale = DeviceDpi / 96f;
+            int size = Dpi.Scale(this, 18);
             float y = (Height - size) / 2f;
             RectangleF box = new RectangleF(0.5f, y + 0.5f, size - 1f, size - 1f);
 
@@ -62,26 +63,27 @@ namespace SecondDim
             Color border = isChecked ? Theme.Accent : (hover ? Theme.BorderHover : Theme.Border);
             if (focused && !isChecked) border = Theme.BorderHover;
 
-            Theme.FillRoundRect(g, box, 5f, fill);
-            Theme.StrokeRoundRect(g, box, 4.5f, border);
+            Theme.FillRoundRect(g, box, Dpi.Scale(this, 5f), fill);
+            Theme.StrokeRoundRect(g, box, Dpi.Scale(this, 4.5f), border);
 
             if (isChecked)
             {
-                using (Pen pen = new Pen(Theme.AccentText, 2f))
+                using (Pen pen = new Pen(Theme.AccentText, 2f * scale))
                 {
                     pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                     pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
                     PointF[] points = new PointF[]
                     {
-                        new PointF(5f, y + 9.5f),
-                        new PointF(8f, y + 12.5f),
-                        new PointF(13.5f, y + 6f)
+                        new PointF(5f * scale, y + 9.5f * scale),
+                        new PointF(8f * scale, y + 12.5f * scale),
+                        new PointF(13.5f * scale, y + 6f * scale)
                     };
                     g.DrawLines(pen, points);
                 }
             }
 
-            Rectangle textRect = new Rectangle(26, 0, Width - 26, Height);
+            int textLeft = Dpi.Scale(this, 26);
+            Rectangle textRect = new Rectangle(textLeft, 0, Math.Max(0, Width - textLeft), Height);
             TextRenderer.DrawText(g, Text, Font, textRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }

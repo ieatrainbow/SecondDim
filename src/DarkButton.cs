@@ -29,7 +29,7 @@ namespace SecondDim
         public override Size GetPreferredSize(Size proposedSize)
         {
             Size text = TextRenderer.MeasureText(Text, Font);
-            return new Size(text.Width + 30, 30);
+            return new Size(text.Width + Dpi.Scale(this, 30), Dpi.Scale(this, 30));
         }
 
         protected override void OnTextChanged(EventArgs e)
@@ -86,8 +86,8 @@ namespace SecondDim
             Color border = hover || pressed ? Theme.BorderHover : Theme.Border;
             Color text = Enabled ? Theme.Text : Theme.Muted;
 
-            Theme.FillRoundRect(g, rect, 7f, fill);
-            Theme.StrokeRoundRect(g, rect, 6.5f, border);
+            Theme.FillRoundRect(g, rect, Dpi.Scale(this, 7f), fill);
+            Theme.StrokeRoundRect(g, rect, Dpi.Scale(this, 6.5f), border);
 
             if (DrawRefresh)
             {
@@ -102,7 +102,7 @@ namespace SecondDim
             }
 
             Rectangle textRect = Rectangle.Round(rect);
-            textRect.Inflate(-TextPadding, 0);
+            textRect.Inflate(-Dpi.Scale(this, TextPadding), 0);
             TextRenderer.DrawText(g, Text, Font, textRect, text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
@@ -110,31 +110,33 @@ namespace SecondDim
 
         void DrawInfoGlyph(Graphics g, Color color)
         {
+            float scale = DeviceDpi / 96f;
             float cx = Width / 2f;
             float cy = Height / 2f;
 
-            using (Pen pen = new Pen(color, 1.4f))
+            using (Pen pen = new Pen(color, 1.4f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                 pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
-                g.DrawEllipse(pen, cx - 7f, cy - 7f, 14f, 14f);
-                g.DrawLine(pen, cx, cy - 1f, cx, cy + 4.5f);
+                g.DrawEllipse(pen, cx - 7f * scale, cy - 7f * scale, 14f * scale, 14f * scale);
+                g.DrawLine(pen, cx, cy - 1f * scale, cx, cy + 4.5f * scale);
             }
 
             using (SolidBrush brush = new SolidBrush(color))
             {
-                g.FillEllipse(brush, cx - 1.1f, cy - 5.2f, 2.2f, 2.2f);
+                g.FillEllipse(brush, cx - 1.1f * scale, cy - 5.2f * scale, 2.2f * scale, 2.2f * scale);
             }
         }
 
         void DrawRefreshGlyph(Graphics g, Color color)
         {
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            float scale = DeviceDpi / 96f;
             float cx = Width / 2f;
             float cy = Height / 2f;
-            float radius = 6.5f;
+            float radius = 6.5f * scale;
             RectangleF arc = new RectangleF(cx - radius, cy - radius, radius * 2, radius * 2);
-            using (Pen pen = new Pen(color, 1.6f))
+            using (Pen pen = new Pen(color, 1.6f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                 pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
@@ -143,8 +145,8 @@ namespace SecondDim
                 double angle = 30.0 * Math.PI / 180.0;
                 float x = cx + radius * (float)Math.Cos(angle);
                 float y = cy - radius * (float)Math.Sin(angle);
-                g.DrawLine(pen, x - 3.6f, y - 0.6f, x, y);
-                g.DrawLine(pen, x, y, x - 0.6f, y + 3.6f);
+                g.DrawLine(pen, x - 3.6f * scale, y - 0.6f * scale, x, y);
+                g.DrawLine(pen, x, y, x - 0.6f * scale, y + 3.6f * scale);
             }
         }
     }

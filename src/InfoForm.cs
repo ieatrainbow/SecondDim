@@ -26,34 +26,39 @@ namespace SecondDim
             Icon = AppIcon.Get();
             KeyPreview = true;
 
+            int pad = Dpi.System(Pad);
+            int contentWidth = Dpi.System(ContentWidth);
+            int buttonWidth = Dpi.System(ButtonWidth);
+            int buttonHeight = Dpi.System(ButtonHeight);
+
             Label heading = new Label();
             heading.Text = Loc.T("info.title");
             heading.Font = Theme.Title;
             heading.ForeColor = Theme.Text;
             heading.BackColor = Color.Transparent;
             heading.AutoSize = true;
-            heading.Location = new Point(Pad, Pad);
+            heading.Location = new Point(pad, pad);
 
             Label body = new Label();
             body.Font = Theme.Body;
             body.ForeColor = Theme.Text;
             body.BackColor = Color.Transparent;
             string text = Loc.T("info.text");
-            Size textSize = TextRenderer.MeasureText(text, Theme.Body, new Size(ContentWidth, 0),
+            Size textSize = TextRenderer.MeasureText(text, Theme.Body, new Size(contentWidth, 0),
                 TextFormatFlags.WordBreak);
             body.AutoSize = false;
-            body.Size = new Size(ContentWidth, textSize.Height + 2);
+            body.Size = new Size(contentWidth, textSize.Height + 2);
             body.Text = text;
-            body.Location = new Point(Pad, heading.Bottom + 12);
+            body.Location = new Point(pad, heading.Bottom + Dpi.System(12));
 
             DarkButton ok = new DarkButton();
             ok.Text = Loc.T("info.ok");
-            ok.SetBounds(0, 0, ButtonWidth, ButtonHeight);
+            ok.SetBounds(0, 0, buttonWidth, buttonHeight);
             ok.Click += delegate { Close(); };
 
-            int okTop = body.Bottom + 20;
-            ok.Location = new Point(ContentWidth + Pad - ButtonWidth, okTop);
-            ClientSize = new Size(ContentWidth + Pad * 2, okTop + ButtonHeight + Pad);
+            int okTop = body.Bottom + Dpi.System(20);
+            ok.Location = new Point(contentWidth + pad - buttonWidth, okTop);
+            ClientSize = new Size(contentWidth + pad * 2, okTop + buttonHeight + pad);
 
             Controls.Add(heading);
             Controls.Add(body);

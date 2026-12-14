@@ -97,10 +97,10 @@ namespace SecondDim
         protected override void OnResize(EventArgs e)
         {
             base.OnResize(e);
-            int left = 10;
-            int width = Width - left - ChevronWidth;
+            int left = Dpi.Scale(this, 10);
+            int width = Width - left - Dpi.Scale(this, ChevronWidth);
             int height = box.PreferredHeight;
-            box.Bounds = new Rectangle(left, (Height - height) / 2 - 1, Math.Max(12, width), height);
+            box.Bounds = new Rectangle(left, (Height - height) / 2 - 1, Math.Max(Dpi.Scale(this, 12), width), height);
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -112,33 +112,35 @@ namespace SecondDim
             Color border = (hoverUp || hoverDown || box.Focused) ? Theme.BorderHover : Theme.Border;
             Theme.DrawField(g, rect, Theme.Surface, border);
 
-            float cx = Width - ChevronWidth / 2f;
+            float scale = DeviceDpi / 96f;
+            float cx = Width - Dpi.Scale(this, ChevronWidth) / 2f;
             float cy = Height / 2f;
-            DrawChevron(g, cx, cy - 5f, true, hoverUp);
-            DrawChevron(g, cx, cy + 5f, false, hoverDown);
+            DrawChevron(g, cx, cy - 5f * scale, true, hoverUp);
+            DrawChevron(g, cx, cy + 5f * scale, false, hoverDown);
         }
 
-        static void DrawChevron(Graphics g, float cx, float cy, bool up, bool highlighted)
+        void DrawChevron(Graphics g, float cx, float cy, bool up, bool highlighted)
         {
+            float scale = DeviceDpi / 96f;
             Color color = highlighted ? Theme.Text : Theme.Muted;
-            using (Pen pen = new Pen(color, 1.6f))
+            using (Pen pen = new Pen(color, 1.6f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                 pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
                 if (up)
                 {
-                    g.DrawLines(pen, new PointF[] { new PointF(cx - 3.5f, cy + 2f), new PointF(cx, cy - 1.5f), new PointF(cx + 3.5f, cy + 2f) });
+                    g.DrawLines(pen, new PointF[] { new PointF(cx - 3.5f * scale, cy + 2f * scale), new PointF(cx, cy - 1.5f * scale), new PointF(cx + 3.5f * scale, cy + 2f * scale) });
                 }
                 else
                 {
-                    g.DrawLines(pen, new PointF[] { new PointF(cx - 3.5f, cy - 2f), new PointF(cx, cy + 1.5f), new PointF(cx + 3.5f, cy - 2f) });
+                    g.DrawLines(pen, new PointF[] { new PointF(cx - 3.5f * scale, cy - 2f * scale), new PointF(cx, cy + 1.5f * scale), new PointF(cx + 3.5f * scale, cy - 2f * scale) });
                 }
             }
         }
 
         bool InChevronArea(int x)
         {
-            return x >= Width - ChevronWidth;
+            return x >= Width - Dpi.Scale(this, ChevronWidth);
         }
 
         protected override void OnMouseMove(MouseEventArgs e)

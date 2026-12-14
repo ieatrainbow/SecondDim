@@ -53,8 +53,11 @@ namespace SecondDim
         {
             if (e.Item.Selected || e.Item.Pressed)
             {
-                Rectangle rect = new Rectangle(3, 1, e.Item.Width - 6, e.Item.Height - 2);
-                Theme.FillRoundRect(e.Graphics, rect, 5f, Theme.SurfaceHover);
+                int insetX = Dpi.Scale(e.ToolStrip, 3);
+                int insetY = Dpi.Scale(e.ToolStrip, 1);
+                Rectangle rect = new Rectangle(insetX, insetY,
+                    Math.Max(0, e.Item.Width - insetX * 2), Math.Max(0, e.Item.Height - insetY * 2));
+                Theme.FillRoundRect(e.Graphics, rect, Dpi.Scale(e.ToolStrip, 5f), Theme.SurfaceHover);
             }
         }
 
@@ -67,7 +70,7 @@ namespace SecondDim
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
             Rectangle bounds = e.ImageRectangle;
-            float size = 6f;
+            float size = Dpi.Scale(e.ToolStrip, 6f);
             float x = bounds.Left + (bounds.Width - size) / 2f;
             float y = bounds.Top + (bounds.Height - size) / 2f;
             using (SolidBrush brush = new SolidBrush(Theme.Accent))
@@ -79,9 +82,10 @@ namespace SecondDim
         protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
         {
             int y = e.Item.Height / 2;
+            int pad = Dpi.Scale(e.ToolStrip, 8);
             using (Pen pen = new Pen(Theme.Border))
             {
-                e.Graphics.DrawLine(pen, 8, y, e.Item.Width - 8, y);
+                e.Graphics.DrawLine(pen, pad, y, e.Item.Width - pad, y);
             }
         }
     }

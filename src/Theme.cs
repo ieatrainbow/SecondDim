@@ -2,9 +2,40 @@ using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Windows.Forms;
 
 namespace SecondDim
 {
+    internal static class Dpi
+    {
+        static readonly float system;
+
+        static Dpi()
+        {
+            using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+            {
+                system = g.DpiX / 96f;
+            }
+        }
+
+        // Масштаб системного DPI. Нужен для размеров, заданных до создания окна.
+        public static int System(int value)
+        {
+            return (int)Math.Round(value * system);
+        }
+
+        // Масштаб DPI конкретного элемента. Нужен для рисования внутри контрола.
+        public static int Scale(Control control, int value)
+        {
+            return (int)Math.Round(value * control.DeviceDpi / 96.0);
+        }
+
+        public static float Scale(Control control, float value)
+        {
+            return (float)(value * control.DeviceDpi / 96.0);
+        }
+    }
+
     internal static class Theme
     {
         public static readonly Color Background = ColorTranslator.FromHtml("#16171B");

@@ -44,6 +44,22 @@ namespace SecondDim
         readonly Settings settings;
         readonly Engine engine;
 
+        readonly int padLeft;
+        readonly int fieldLeft;
+        readonly int fieldWidth;
+        readonly int sliderWidth;
+        readonly int numLeft;
+        readonly int numWidth;
+        readonly int unitLeft;
+        readonly int unitWidth;
+        readonly int rowPitch;
+        readonly int firstRow;
+        readonly int bottomTop;
+        readonly int bottomHeight;
+        readonly int bottomGap;
+        readonly int infoButtonSize;
+        readonly int testButtonWidth;
+
         Label labelMonitor;
         Label labelBase;
         Label labelDim;
@@ -83,6 +99,23 @@ namespace SecondDim
             this.settings = settings;
             this.engine = engine;
 
+            // Размеры заданы для 96 DPI и масштабируются один раз при создании окна.
+            padLeft = Dpi.System(PadLeft);
+            fieldLeft = Dpi.System(FieldLeft);
+            fieldWidth = Dpi.System(FieldWidth);
+            sliderWidth = Dpi.System(SliderWidth);
+            numLeft = Dpi.System(NumLeft);
+            numWidth = Dpi.System(NumWidth);
+            unitLeft = Dpi.System(UnitLeft);
+            unitWidth = Dpi.System(UnitWidth);
+            rowPitch = Dpi.System(RowPitch);
+            firstRow = Dpi.System(FirstRow);
+            bottomTop = Dpi.System(BottomTop);
+            bottomHeight = Dpi.System(BottomHeight);
+            bottomGap = Dpi.System(BottomGap);
+            infoButtonSize = Dpi.System(InfoButtonSize);
+            testButtonWidth = Dpi.System(TestButtonWidth);
+
             // Ползунки меняются часто; сохраняем настройки после короткой паузы.
             saveTimer.Interval = 400;
             saveTimer.Tick += delegate
@@ -107,80 +140,85 @@ namespace SecondDim
             toolTip.InitialDelay = 500;
             toolTip.ReshowDelay = 100;
 
+            int rowHeight = Dpi.System(30);
+            int sliderHeight = Dpi.System(26);
+            int checkHeight = Dpi.System(22);
+            int statusHeight = Dpi.System(20);
+
             Text = "SecondDim";
             Font = Theme.Body;
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
-            ClientSize = new Size(514, 342);
+            ClientSize = new Size(Dpi.System(514), Dpi.System(342));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             AutoScaleMode = AutoScaleMode.None;
             Icon = AppIcon.Get();
 
-            labelMonitor = MakeLabel(FirstRow);
+            labelMonitor = MakeLabel(firstRow);
             selectMonitor = new DarkSelect();
-            selectMonitor.SetBounds(FieldLeft, FirstRow, FieldWidth, 30);
+            selectMonitor.SetBounds(fieldLeft, firstRow, fieldWidth, rowHeight);
             selectMonitor.SelectionChanged += MonitorChanged;
 
             buttonRefresh = new DarkButton();
             buttonRefresh.DrawRefresh = true;
-            buttonRefresh.SetBounds(FieldLeft + FieldWidth + 8, FirstRow, 30, 30);
+            buttonRefresh.SetBounds(fieldLeft + fieldWidth + Dpi.System(8), firstRow, rowHeight, rowHeight);
             buttonRefresh.Click += delegate { RefreshMonitors(); };
             toolTip.SetToolTip(buttonRefresh, Loc.T("monitor.refresh"));
 
-            labelBase = MakeLabel(FirstRow + RowPitch);
+            labelBase = MakeLabel(firstRow + rowPitch);
             sliderBase = new DarkSlider();
             sliderBase.Minimum = 1;
             sliderBase.Maximum = 100;
-            sliderBase.SetBounds(FieldLeft, FirstRow + RowPitch + 2, SliderWidth, 26);
+            sliderBase.SetBounds(fieldLeft, firstRow + rowPitch + Dpi.System(2), sliderWidth, sliderHeight);
             sliderBase.ValueChanged += SliderBaseChanged;
 
             numBase = new DarkNumberBox();
             numBase.Minimum = 1;
             numBase.Maximum = 100;
-            numBase.SetBounds(NumLeft, FirstRow + RowPitch, NumWidth, 30);
+            numBase.SetBounds(numLeft, firstRow + rowPitch, numWidth, rowHeight);
             numBase.ValueChanged += NumberBaseChanged;
-            labelBaseUnit = MakeUnitLabel(FirstRow + RowPitch, "%");
+            labelBaseUnit = MakeUnitLabel(firstRow + rowPitch, "%");
 
-            labelDim = MakeLabel(FirstRow + RowPitch * 2);
+            labelDim = MakeLabel(firstRow + rowPitch * 2);
             sliderDim = new DarkSlider();
             sliderDim.Minimum = 0;
             sliderDim.Maximum = 99;
-            sliderDim.SetBounds(FieldLeft, FirstRow + RowPitch * 2 + 2, SliderWidth, 26);
+            sliderDim.SetBounds(fieldLeft, firstRow + rowPitch * 2 + Dpi.System(2), sliderWidth, sliderHeight);
             sliderDim.ValueChanged += SliderDimChanged;
 
             numDim = new DarkNumberBox();
             numDim.Minimum = 0;
             numDim.Maximum = 99;
-            numDim.SetBounds(NumLeft, FirstRow + RowPitch * 2, NumWidth, 30);
+            numDim.SetBounds(numLeft, firstRow + rowPitch * 2, numWidth, rowHeight);
             numDim.ValueChanged += NumberDimChanged;
-            labelDimUnit = MakeUnitLabel(FirstRow + RowPitch * 2, "%");
+            labelDimUnit = MakeUnitLabel(firstRow + rowPitch * 2, "%");
 
-            labelIdle = MakeLabel(FirstRow + RowPitch * 3);
+            labelIdle = MakeLabel(firstRow + rowPitch * 3);
             sliderIdle = new DarkSlider();
             sliderIdle.Minimum = 5;
             sliderIdle.Maximum = 3600;
             sliderIdle.SmallChange = 10;
             sliderIdle.SoftScale = true;
             sliderIdle.SnapStep = 5;
-            sliderIdle.SetBounds(FieldLeft, FirstRow + RowPitch * 3 + 2, SliderWidth, 26);
+            sliderIdle.SetBounds(fieldLeft, firstRow + rowPitch * 3 + Dpi.System(2), sliderWidth, sliderHeight);
             sliderIdle.ValueChanged += SliderIdleChanged;
 
             numIdle = new DarkNumberBox();
             numIdle.Minimum = 5;
             numIdle.Maximum = 3600;
             numIdle.Increment = 10;
-            numIdle.SetBounds(NumLeft, FirstRow + RowPitch * 3, NumWidth, 30);
+            numIdle.SetBounds(numLeft, firstRow + rowPitch * 3, numWidth, rowHeight);
             numIdle.ValueChanged += NumberIdleChanged;
-            labelIdleUnit = MakeUnitLabel(FirstRow + RowPitch * 3, Loc.T("idle.unit"));
+            labelIdleUnit = MakeUnitLabel(firstRow + rowPitch * 3, Loc.T("idle.unit"));
 
             checkAutostart = new DarkCheckBox();
-            checkAutostart.SetBounds(PadLeft, 196, 300, 22);
+            checkAutostart.SetBounds(padLeft, Dpi.System(196), Dpi.System(300), checkHeight);
             checkAutostart.CheckedChanged += AutostartChanged;
 
             checkStartMin = new DarkCheckBox();
-            checkStartMin.SetBounds(PadLeft, 224, 300, 22);
+            checkStartMin.SetBounds(padLeft, Dpi.System(224), Dpi.System(300), checkHeight);
             checkStartMin.CheckedChanged += StartMinChanged;
 
             labelStatus = new Label();
@@ -188,25 +226,25 @@ namespace SecondDim
             labelStatus.Font = Theme.Body;
             labelStatus.ForeColor = Theme.Text;
             labelStatus.BackColor = Color.Transparent;
-            labelStatus.SetBounds(PadLeft, 260, 440, 20);
+            labelStatus.SetBounds(padLeft, Dpi.System(260), Dpi.System(440), statusHeight);
 
             buttonInfo = new DarkButton();
             buttonInfo.DrawInfo = true;
-            buttonInfo.SetBounds(PadLeft, BottomTop, InfoButtonSize, BottomHeight);
+            buttonInfo.SetBounds(padLeft, bottomTop, infoButtonSize, bottomHeight);
             buttonInfo.Click += delegate { ShowInfo(); };
 
             buttonLang = new DarkButton();
-            buttonLang.SetBounds(PadLeft + InfoButtonSize + BottomGap, BottomTop, 44, BottomHeight);
+            buttonLang.SetBounds(padLeft + infoButtonSize + bottomGap, bottomTop, Dpi.System(44), bottomHeight);
             buttonLang.Click += delegate { ToggleLanguage(); };
 
             buttonTest = new DarkButton();
-            buttonTest.SetBounds(buttonLang.Right + BottomGap, BottomTop, TestButtonWidth, BottomHeight);
+            buttonTest.SetBounds(buttonLang.Right + bottomGap, bottomTop, testButtonWidth, bottomHeight);
             buttonTest.Click += delegate { engine.TestDim(); };
 
             switchAutomation = new DarkSwitch();
             switchAutomation.Checked = true;
             switchAutomation.CheckedChanged += AutomationChanged;
-            switchAutomation.SetBounds(0, BottomTop, 100, BottomHeight);
+            switchAutomation.SetBounds(0, bottomTop, Dpi.System(100), bottomHeight);
 
             Controls.Add(labelMonitor);
             Controls.Add(selectMonitor);
@@ -234,18 +272,18 @@ namespace SecondDim
             ResumeLayout(false);
         }
 
-        static Label MakeLabel(int top)
+        Label MakeLabel(int top)
         {
             Label label = new Label();
             label.AutoSize = true;
             label.Font = Theme.Body;
             label.ForeColor = Theme.Text;
             label.BackColor = Color.Transparent;
-            label.Location = new Point(PadLeft, top + 6);
+            label.Location = new Point(padLeft, top + Dpi.System(6));
             return label;
         }
 
-        static Label MakeUnitLabel(int top, string text)
+        Label MakeUnitLabel(int top, string text)
         {
             Label label = new Label();
             label.AutoSize = false;
@@ -253,7 +291,7 @@ namespace SecondDim
             label.ForeColor = Theme.Muted;
             label.BackColor = Color.Transparent;
             label.TextAlign = ContentAlignment.MiddleLeft;
-            label.SetBounds(UnitLeft, top, UnitWidth, 30);
+            label.SetBounds(unitLeft, top, unitWidth, Dpi.System(30));
             label.Text = text;
             return label;
         }
@@ -554,7 +592,7 @@ namespace SecondDim
         void LayoutBottomButtons()
         {
             int width = switchAutomation.GetPreferredSize(Size.Empty).Width;
-            switchAutomation.SetBounds(ClientSize.Width - PadLeft - width, BottomTop, width, BottomHeight);
+            switchAutomation.SetBounds(ClientSize.Width - padLeft - width, bottomTop, width, bottomHeight);
         }
 
         void UpdateAutomationSwitch()
@@ -652,6 +690,12 @@ namespace SecondDim
         {
             base.OnHandleCreated(e);
             DarkTitleBar.Enable(this);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            LayoutBottomButtons();
         }
 
         protected override void Dispose(bool disposing)

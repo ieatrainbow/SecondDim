@@ -84,17 +84,19 @@ namespace SecondDim
 
         float PositionOf(int value)
         {
-            if (max <= min) return Pad;
+            float pad = Dpi.Scale(this, Pad);
+            if (max <= min) return pad;
             float ratio = (float)(value - min) / (max - min);
             if (SoftScale) ratio = (float)Math.Sqrt(ratio);
-            return Pad + ratio * (Width - Pad * 2);
+            return pad + ratio * (Width - pad * 2);
         }
 
         int ValueAt(float x)
         {
-            float usable = Width - Pad * 2;
+            float pad = Dpi.Scale(this, Pad);
+            float usable = Width - pad * 2;
             if (usable <= 0) return min;
-            float ratio = (x - Pad) / usable;
+            float ratio = (x - pad) / usable;
             if (ratio < 0f) ratio = 0f;
             if (ratio > 1f) ratio = 1f;
             if (SoftScale) ratio = ratio * ratio;
@@ -113,12 +115,14 @@ namespace SecondDim
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
+            float scale = DeviceDpi / 96f;
+            float pad = Dpi.Scale(this, Pad);
             float y = Height / 2f;
-            float x1 = Pad;
-            float x2 = Width - Pad;
+            float x1 = pad;
+            float x2 = Width - pad;
             float thumbX = PositionOf(val);
 
-            using (Pen track = new Pen(Theme.Border, 4f))
+            using (Pen track = new Pen(Theme.Border, 4f * scale))
             {
                 track.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                 track.EndCap = System.Drawing.Drawing2D.LineCap.Round;
@@ -127,7 +131,7 @@ namespace SecondDim
 
             if (thumbX > x1)
             {
-                using (Pen filled = new Pen(Theme.Accent, 4f))
+                using (Pen filled = new Pen(Theme.Accent, 4f * scale))
                 {
                     filled.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                     filled.EndCap = System.Drawing.Drawing2D.LineCap.Round;
@@ -135,13 +139,13 @@ namespace SecondDim
                 }
             }
 
-            float radius = ThumbRadius + (hover || dragging ? 1f : 0f);
+            float radius = Dpi.Scale(this, ThumbRadius) + (hover || dragging ? scale : 0f);
             RectangleF thumb = new RectangleF(thumbX - radius, y - radius, radius * 2, radius * 2);
             using (SolidBrush brush = new SolidBrush(Theme.Accent))
             {
                 g.FillEllipse(brush, thumb);
             }
-            using (Pen ring = new Pen(dragging ? Theme.Text : Theme.AccentPressed, 1.4f))
+            using (Pen ring = new Pen(dragging ? Theme.Text : Theme.AccentPressed, 1.4f * scale))
             {
                 g.DrawEllipse(ring, thumb);
             }
@@ -153,7 +157,7 @@ namespace SecondDim
             {
                 Focus();
                 float thumbX = PositionOf(val);
-                if (Math.Abs(e.X - thumbX) > ThumbRadius + 3)
+                if (Math.Abs(e.X - thumbX) > Dpi.Scale(this, ThumbRadius) + Dpi.Scale(this, 3))
                 {
                     Value = ValueAt(e.X);
                 }

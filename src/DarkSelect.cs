@@ -81,22 +81,26 @@ namespace SecondDim
             Color border = (hover || opened) ? Theme.BorderHover : Theme.Border;
             Theme.DrawField(g, rect, Theme.Surface, border);
 
-            Rectangle textRect = new Rectangle(10, 2, Width - 34, Height - 4);
+            float scale = DeviceDpi / 96f;
+            int left = Dpi.Scale(this, 10);
+            int right = Dpi.Scale(this, 34);
+            int vertical = Dpi.Scale(this, 2);
+            Rectangle textRect = new Rectangle(left, vertical, Math.Max(0, Width - right), Math.Max(0, Height - vertical * 2));
             TextRenderer.DrawText(g, SelectedText, Font, textRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
-            float cx = Width - 15f;
+            float cx = Width - Dpi.Scale(this, 15f);
             float cy = Height / 2f;
             Color arrow = hover || opened ? Theme.Text : Theme.Muted;
-            using (Pen pen = new Pen(arrow, 1.6f))
+            using (Pen pen = new Pen(arrow, 1.6f * scale))
             {
                 pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
                 pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
                 g.DrawLines(pen, new PointF[]
                 {
-                    new PointF(cx - 4f, cy - 2f),
-                    new PointF(cx, cy + 2f),
-                    new PointF(cx + 4f, cy - 2f)
+                    new PointF(cx - 4f * scale, cy - 2f * scale),
+                    new PointF(cx, cy + 2f * scale),
+                    new PointF(cx + 4f * scale, cy - 2f * scale)
                 });
             }
         }
@@ -159,11 +163,12 @@ namespace SecondDim
                     SelectedIndex = (int)menuItem.Tag;
                 };
                 drop.Items.Add(item);
-                width = Math.Max(width, item.GetPreferredSize(Size.Empty).Width + 32);
+                width = Math.Max(width, item.GetPreferredSize(Size.Empty).Width + Dpi.Scale(this, 32));
             }
 
+            drop.Padding = new Padding(Dpi.Scale(this, 4));
             drop.MinimumSize = new Size(width, 0);
-            drop.Show(this, new Point(0, Height + 4));
+            drop.Show(this, new Point(0, Height + Dpi.Scale(this, 4)));
             opened = true;
             Invalidate();
         }

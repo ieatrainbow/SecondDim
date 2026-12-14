@@ -47,7 +47,8 @@ namespace SecondDim
         public override Size GetPreferredSize(Size proposedSize)
         {
             Size text = TextRenderer.MeasureText(Text, Font);
-            return new Size(text.Width + Gap + SwitchWidth, 30);
+            return new Size(text.Width + Dpi.Scale(this, Gap) + Dpi.Scale(this, SwitchWidth),
+                Dpi.Scale(this, 30));
         }
 
         protected override void OnTextChanged(EventArgs e)
@@ -61,25 +62,30 @@ namespace SecondDim
             Graphics g = e.Graphics;
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-            Rectangle textRect = new Rectangle(0, 0, Width - SwitchWidth - Gap, Height);
+            int switchWidth = Dpi.Scale(this, SwitchWidth);
+            int switchHeight = Dpi.Scale(this, SwitchHeight);
+            int gap = Dpi.Scale(this, Gap);
+            int inset = Dpi.Scale(this, ThumbInset);
+
+            Rectangle textRect = new Rectangle(0, 0, Math.Max(0, Width - switchWidth - gap), Height);
             TextRenderer.DrawText(g, Text, Font, textRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter |
                 TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
 
-            float trackX = Width - SwitchWidth;
-            float trackY = (Height - SwitchHeight) / 2f;
-            RectangleF track = new RectangleF(trackX + 0.5f, trackY + 0.5f, SwitchWidth - 1f, SwitchHeight - 1f);
+            float trackX = Width - switchWidth;
+            float trackY = (Height - switchHeight) / 2f;
+            RectangleF track = new RectangleF(trackX + 0.5f, trackY + 0.5f, switchWidth - 1f, switchHeight - 1f);
             Color fill = isChecked ? Theme.Accent : Theme.Surface;
             Color border = isChecked ? Theme.Accent : (hover || focused ? Theme.BorderHover : Theme.Border);
 
-            Theme.FillRoundRect(g, track, (SwitchHeight - 1f) / 2f, fill);
-            Theme.StrokeRoundRect(g, track, (SwitchHeight - 2f) / 2f, border);
+            Theme.FillRoundRect(g, track, (switchHeight - 1f) / 2f, fill);
+            Theme.StrokeRoundRect(g, track, (switchHeight - 2f) / 2f, border);
 
-            float thumbSize = SwitchHeight - ThumbInset * 2;
+            float thumbSize = switchHeight - inset * 2;
             float thumbX = isChecked
-                ? trackX + SwitchWidth - ThumbInset - thumbSize
-                : trackX + ThumbInset;
-            float thumbY = trackY + ThumbInset;
+                ? trackX + switchWidth - inset - thumbSize
+                : trackX + inset;
+            float thumbY = trackY + inset;
             Color thumbColor = isChecked ? Theme.AccentText : (hover || focused ? Theme.Text : Theme.Muted);
 
             using (SolidBrush brush = new SolidBrush(thumbColor))
