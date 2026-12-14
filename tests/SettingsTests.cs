@@ -12,6 +12,7 @@ namespace SecondDim.Tests
             Defaults();
             PartialJson();
             Bounds();
+            MonitorMaximum();
             Bom();
             RoundTrip();
             BrokenJson();
@@ -37,6 +38,15 @@ namespace SecondDim.Tests
             TestProgram.Equal(false, s.CloseHintShown, "default close hint");
             TestProgram.Equal("ru", s.Language, "default language");
             TestProgram.Equal("", s.MonitorDeviceId, "default monitor");
+            TestProgram.Equal("", s.MonitorMaxKey, "default monitor max key");
+            TestProgram.Equal(0, s.MonitorMax, "default monitor max");
+
+            Settings plain = new Settings();
+            TestProgram.Equal(35, plain.BasePercent, "new settings base");
+            TestProgram.Equal(15, plain.DimPercent, "new settings dim");
+            TestProgram.Equal(120, plain.IdleSeconds, "new settings idle");
+            TestProgram.Equal(2000, plain.RampMs, "new settings ramp");
+            TestProgram.Equal("ru", plain.Language, "new settings language");
         }
 
         static void PartialJson()
@@ -77,6 +87,25 @@ namespace SecondDim.Tests
             TestProgram.Equal("", empty.MonitorDeviceId, "null monitor");
         }
 
+        static void MonitorMaximum()
+        {
+            Settings valid = Parse(@"{""MonitorMaxKey"":""MON1"",""MonitorMax"":255}");
+            TestProgram.Equal("MON1", valid.MonitorMaxKey, "monitor max key");
+            TestProgram.Equal(255, valid.MonitorMax, "monitor max value");
+
+            Settings low = Parse(@"{""MonitorMax"":-1}");
+            TestProgram.Equal(0, low.MonitorMax, "monitor max lower bound");
+
+            Settings high = Parse(@"{""MonitorMax"":65536}");
+            TestProgram.Equal(0, high.MonitorMax, "monitor max upper bound");
+
+            Settings limit = Parse(@"{""MonitorMax"":65535}");
+            TestProgram.Equal(65535, limit.MonitorMax, "monitor max 16 bit limit");
+
+            Settings nullKey = Parse(@"{""MonitorMaxKey"":null}");
+            TestProgram.Equal("", nullKey.MonitorMaxKey, "null monitor max key");
+        }
+
         static void Bom()
         {
             byte[] json = Encoding.UTF8.GetBytes(@"{""BasePercent"":44}");
@@ -96,6 +125,8 @@ namespace SecondDim.Tests
         {
             Settings original = new Settings();
             original.MonitorDeviceId = @"MONITOR\DELA1B2\{00000000-0000-0000-0000-000000000000}";
+            original.MonitorMaxKey = "MON1";
+            original.MonitorMax = 255;
             original.BasePercent = 42;
             original.DimPercent = 12;
             original.IdleSeconds = 300;
@@ -112,6 +143,8 @@ namespace SecondDim.Tests
                 Settings copy = Settings.FromJson(stream);
 
                 TestProgram.Equal(original.MonitorDeviceId, copy.MonitorDeviceId, "round-trip monitor");
+                TestProgram.Equal(original.MonitorMaxKey, copy.MonitorMaxKey, "round-trip monitor max key");
+                TestProgram.Equal(original.MonitorMax, copy.MonitorMax, "round-trip monitor max");
                 TestProgram.Equal(original.BasePercent, copy.BasePercent, "round-trip base");
                 TestProgram.Equal(original.DimPercent, copy.DimPercent, "round-trip dim");
                 TestProgram.Equal(original.IdleSeconds, copy.IdleSeconds, "round-trip idle");

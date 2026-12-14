@@ -13,6 +13,7 @@ namespace SecondDim.Tests
             MonitorKeys();
             MonitorPick();
             RawValues();
+            VcpReading();
             RampSteps();
             FullscreenBounds();
             Locations();
@@ -79,6 +80,17 @@ namespace SecondDim.Tests
             TestProgram.Equal(30u, Brightness.ToRaw(15, 200), "raw 15 of 200");
             TestProgram.Equal(0u, Brightness.ToRaw(0, 100), "raw 0");
             TestProgram.Equal(100u, Brightness.ToRaw(100, 100), "raw 100");
+        }
+
+        static void VcpReading()
+        {
+            TestProgram.Check(Brightness.ValidReading(50, 100), "vcp reading valid");
+            TestProgram.Check(Brightness.ValidReading(0, 100), "vcp reading zero current");
+            TestProgram.Check(!Brightness.ValidReading(101, 100), "vcp current above maximum");
+            TestProgram.Check(!Brightness.ValidReading(0, 0), "vcp zero maximum");
+            TestProgram.Check(!Brightness.ValidReading(0xFFFFFFFF, 0xFFFFFFFF), "vcp all ones rejected");
+            TestProgram.Check(!Brightness.ValidReading(50, 0x10000), "vcp maximum above 16 bit");
+            TestProgram.Check(Brightness.ValidReading(50, 0xFFFF), "vcp maximum 16 bit");
         }
 
         static void RampSteps()

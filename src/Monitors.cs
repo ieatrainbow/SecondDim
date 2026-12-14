@@ -145,18 +145,28 @@ namespace SecondDim
 
     internal sealed class Brightness
     {
+        // DDC/CI передаёт значения VCP как 16-битные числа. Значение
+        // 0xFFFFFFFF и другие большие числа означают ошибку, а не шкалу.
+        internal const uint MaximumVcpValue = 0xFFFF;
+
         readonly string deviceId;
         readonly string hardwareId;
         readonly string deviceName;
         readonly bool primary;
         uint lastMaximum;
 
-        public Brightness(string deviceId, string hardwareId, string deviceName, bool primary)
+        public Brightness(string deviceId, string hardwareId, string deviceName, bool primary, uint maximum)
         {
             this.deviceId = deviceId;
             this.hardwareId = hardwareId;
             this.deviceName = deviceName;
             this.primary = primary;
+            if (maximum > 0 && maximum <= MaximumVcpValue) lastMaximum = maximum;
+        }
+
+        public uint Maximum
+        {
+            get { return lastMaximum; }
         }
 
         Native.PHYSICAL_MONITOR[] Open(out uint count)
@@ -185,7 +195,8 @@ namespace SecondDim
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 uint type, cur, max;
-                if (Native.GetVCPFeatureAndVCPFeatureReply(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, out type, out cur, out max) && max > 0)
+                if (Native.GetVCPFeatureAndVCPFeatureReply(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, out type, out cur, out max) &&
+                    ValidReading(cur, max))
                 {
                     current = cur;
                     maximum = max;
@@ -195,6 +206,11 @@ namespace SecondDim
                 System.Threading.Thread.Sleep(80);
             }
             return false;
+        }
+
+        internal static bool ValidReading(uint current, uint maximum)
+        {
+            return maximum > 0 && maximum <= MaximumVcpValue && current <= maximum;
         }
 
         public int GetPercent()
@@ -236,7 +252,9 @@ namespace SecondDim
                 if (!known)
                 {
                     // Некоторые мониторы не отдают текущую яркость, но принимают запись.
-                    // Используем последнюю известную шкалу, иначе распространённую шкалу 0–100.
+                    // Используем последнюю известную или сохранённую шкалу,
+                    // иначе распространённую шкалу 0–100. Шкала может отличаться
+                    // от фактической, поэтому она сохраняется между запусками.
                     max = lastMaximum > 0 ? lastMaximum : 100;
                     cur = 0;
                     Log.Write("ddc read failed, direct write " + percent + "%");
@@ -282,6 +300,7 @@ namespace SecondDim
 
         internal static int RampSteps(int rampMs)
         {
+            // Не меньше 4 шагов. Для перехода от 160 мс шаг не чаще 40 мс.
             return Math.Max(4, Math.Min(40, rampMs / 40));
         }
 

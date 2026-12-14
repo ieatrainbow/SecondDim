@@ -117,9 +117,7 @@ namespace SecondDim
             MonitorInfo found = MonitorPicker.Pick(list, settings.MonitorDeviceId);
 
             monitor = found;
-            brightness = found == null
-                ? null
-                : new Brightness(found.DeviceId, found.HardwareId, found.DeviceName, found.IsPrimary);
+            brightness = found == null ? null : CreateBrightness(found);
             lastActivity = Environment.TickCount;
             hasCursor = false;
             lastX = 0;
@@ -138,6 +136,33 @@ namespace SecondDim
             OnChanged();
         }
 
+        Brightness CreateBrightness(MonitorInfo info)
+        {
+            uint maximum = 0;
+            if (settings.MonitorMax > 0 &&
+                string.Equals(settings.MonitorMaxKey, info.Key, StringComparison.OrdinalIgnoreCase))
+            {
+                maximum = (uint)settings.MonitorMax;
+            }
+            return new Brightness(info.DeviceId, info.HardwareId, info.DeviceName, info.IsPrimary, maximum);
+        }
+
+        void CacheMaximum(Brightness target)
+        {
+            if (target == null || monitor == null) return;
+            uint maximum = target.Maximum;
+            if (maximum == 0) return;
+
+            string key = monitor.Key;
+            if (settings.MonitorMax == (int)maximum &&
+                string.Equals(settings.MonitorMaxKey, key, StringComparison.OrdinalIgnoreCase)) return;
+
+            settings.MonitorMax = (int)maximum;
+            settings.MonitorMaxKey = key;
+            settings.Save();
+            Log.Write("vcp maximum " + maximum + " " + key);
+        }
+
         void StartupRead()
         {
             int baseRevision = settings.BaseRevision;
@@ -153,6 +178,7 @@ namespace SecondDim
                     return;
                 }
                 ClearError();
+                CacheMaximum(target);
                 if (disposed) return;
 
                 if (current <= settings.DimPercent + 2)
@@ -253,6 +279,8 @@ namespace SecondDim
                     Log.Write(ex);
                 }
 
+                CacheMaximum(targetBrightness);
+
                 if (!ok)
                 {
                     if (!disposed)
@@ -326,6 +354,7 @@ namespace SecondDim
                 }
                 finally
                 {
+                    if (!disposed) CacheMaximum(target);
                     testActive = false;
                     Interlocked.Exchange(ref busy, 0);
                     if (!disposed) OnChanged();

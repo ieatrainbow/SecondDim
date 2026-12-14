@@ -96,6 +96,7 @@ In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created 
 - DDC/CI support is required. Some monitors and adapters do not support it.
 - The same DDC/CI brightness value looks different on different monitors.
 - Brightness reads sometimes fail even when brightness writes work. In that case the transition is not smooth.
+- If the monitor does not report its DDC/CI scale, the app uses the last saved scale or the 0–100 range. The actual brightness may differ from the configured value in this case.
 - The app runs in the user session. It exits when the user signs out.
 - The code is not signed. SmartScreen may warn once on the first launch.
 - If you force-quit the process, the brightness may stay reduced. On the next launch, the app restores the saved base brightness if the current value is near the dimmed level.

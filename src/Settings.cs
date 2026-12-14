@@ -10,6 +10,8 @@ namespace SecondDim
     internal sealed class Settings
     {
         [DataMember] public string MonitorDeviceId = "";
+        [DataMember] public string MonitorMaxKey = "";
+        [DataMember] public int MonitorMax;
         [DataMember] public int BasePercent = 35;
         [DataMember] public int DimPercent = 15;
         [DataMember] public int IdleSeconds = 120;
@@ -25,6 +27,8 @@ namespace SecondDim
         void SetDefaults(StreamingContext context)
         {
             MonitorDeviceId = "";
+            MonitorMaxKey = "";
+            MonitorMax = 0;
             BasePercent = 35;
             DimPercent = 15;
             IdleSeconds = 120;
@@ -151,6 +155,8 @@ namespace SecondDim
             if (RampMs > 10000) RampMs = 10000;
             if (Language != "en") Language = "ru";
             if (MonitorDeviceId == null) MonitorDeviceId = "";
+            if (MonitorMaxKey == null) MonitorMaxKey = "";
+            if (MonitorMax < 0 || (uint)MonitorMax > Brightness.MaximumVcpValue) MonitorMax = 0;
         }
 
         Settings Clone()
