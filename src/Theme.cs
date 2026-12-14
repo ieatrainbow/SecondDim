@@ -116,8 +116,9 @@ namespace SecondDim
 
         public static void StrokeRoundRect(Graphics g, RectangleF rect, float radius, Color color)
         {
+            float scale = g.DpiX / 96f;
             using (GraphicsPath path = RoundRect(rect, radius))
-            using (Pen pen = new Pen(color, 1f))
+            using (Pen pen = new Pen(color, 1f * scale))
             {
                 g.DrawPath(pen, path);
             }
@@ -126,8 +127,9 @@ namespace SecondDim
         // Заливка и рамка поля ввода. Текст рисует вызывающий код.
         public static void DrawField(Graphics g, RectangleF rect, Color fill, Color border)
         {
-            FillRoundRect(g, rect, 6f, fill);
-            StrokeRoundRect(g, rect, 5.5f, border);
+            float scale = g.DpiX / 96f;
+            FillRoundRect(g, rect, 6f * scale, fill);
+            StrokeRoundRect(g, rect, 5.5f * scale, border);
         }
     }
 }

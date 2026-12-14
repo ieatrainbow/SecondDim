@@ -42,7 +42,7 @@ namespace SecondDim
         {
             if (e.ToolStrip is ToolStripDropDown)
             {
-                using (Pen pen = new Pen(Theme.Border))
+                using (Pen pen = new Pen(Theme.Border, e.Graphics.DpiX / 96f))
                 {
                     e.Graphics.DrawRectangle(pen, 0, 0, e.ToolStrip.Width - 1, e.ToolStrip.Height - 1);
                 }
