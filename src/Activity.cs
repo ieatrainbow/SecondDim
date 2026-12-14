@@ -37,6 +37,7 @@ namespace SecondDim
         }
 
         // Ищет полноэкранное окно на любом мониторе, кроме выбранного.
+        // Окно должно занимать не меньше 95% монитора по ширине и высоте.
         public bool HasFullscreenOutside(MonitorInfo chosen)
         {
             bool found = false;

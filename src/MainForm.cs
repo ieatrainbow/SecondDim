@@ -153,6 +153,7 @@ namespace SecondDim
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
+            // Размеры уже умножены на Dpi.System, поэтому WinForms не масштабирует их повторно.
             AutoScaleMode = AutoScaleMode.None;
             Icon = AppIcon.Get();
 

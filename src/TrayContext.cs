@@ -72,6 +72,7 @@ namespace SecondDim
             showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Local\\SecondDim.Show");
 
             uiTimer = new System.Windows.Forms.Timer();
+            // Проверка запроса на показ окна и фоновых ошибок.
             uiTimer.Interval = 300;
             uiTimer.Tick += delegate
             {

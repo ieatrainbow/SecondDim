@@ -362,6 +362,7 @@ namespace SecondDim
                     Directory.CreateDirectory(Settings.Folder);
                     string line = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + message + Environment.NewLine;
                     FileInfo fi = new FileInfo(FilePath);
+                    // 256 КБ.
                     if (fi.Exists && fi.Length > 262144)
                     {
                         string old = FilePath + ".old";

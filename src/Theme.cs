@@ -123,7 +123,7 @@ namespace SecondDim
             }
         }
 
-        // Полная отрисовка поля ввода: заливка, рамка, текст.
+        // Заливка и рамка поля ввода. Текст рисует вызывающий код.
         public static void DrawField(Graphics g, RectangleF rect, Color fill, Color border)
         {
             FillRoundRect(g, rect, 6f, fill);

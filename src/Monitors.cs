@@ -140,6 +140,7 @@ namespace SecondDim
         {
             current = 0;
             maximum = 0;
+            // DDC/CI иногда не отвечает с первого раза. Три попытки по 80 мс.
             for (int attempt = 0; attempt < 3; attempt++)
             {
                 uint type, cur, max;
@@ -213,6 +214,7 @@ namespace SecondDim
                     return WriteRaw(arr, ToRaw(percent, max));
                 }
 
+                // Шаг не чаще 40 мс, от 4 до 40 шагов на переход.
                 int steps = RampSteps(rampMs);
                 System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
                 for (int i = 1; i <= steps; i++)

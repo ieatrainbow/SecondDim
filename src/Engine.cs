@@ -18,6 +18,9 @@ namespace SecondDim
         volatile bool disposed;
         volatile bool testActive;
         volatile string lastError;
+
+        // DDC/CI не принимает параллельные команды. busy = 0 — операция завершена,
+        // busy != 0 — идёт чтение, тест, переход или смена монитора.
         int busy;
 
         int lastX;
@@ -32,6 +35,7 @@ namespace SecondDim
         public Engine(Settings settings)
         {
             this.settings = settings;
+            // Проверка активности и полноэкранного окна.
             timer.Interval = 500;
             timer.Tick += new EventHandler(Tick);
         }
@@ -165,6 +169,7 @@ namespace SecondDim
                 if (current <= settings.DimPercent + 2)
                 {
                     int restore = settings.BasePercent;
+                    // Короткий переход при старте.
                     if (!target.SetPercent(restore, 800, IsExiting))
                     {
                         if (!disposed) RaiseError("error.ddc");
@@ -303,6 +308,7 @@ namespace SecondDim
                     ClearError();
                     if (!disposed) OnChanged();
 
+                    // Тест держит затемнение 2,5 секунды.
                     for (int waited = 0; waited < 2500; waited += 50)
                     {
                         if (disposed) return;
@@ -381,6 +387,7 @@ namespace SecondDim
             timer.Stop();
             timer.Dispose();
 
+            // Даём фоновой операции до 3 секунд, чтобы не писать в монитор одновременно.
             WaitForIdle(3000);
 
             Brightness target = brightness;
@@ -388,6 +395,7 @@ namespace SecondDim
             {
                 try
                 {
+                    // Короткий переход при выходе.
                     if (target.SetPercent(settings.BasePercent, 500))
                     {
                         Log.Write("exit restore " + settings.BasePercent + "%");

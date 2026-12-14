@@ -15,6 +15,7 @@ namespace SecondDim
                 if (string.Equals(args[i], "--tray", StringComparison.OrdinalIgnoreCase)) startHidden = true;
             }
 
+            // Один экземпляр на сеанс. Второй процесс только показывает окно первого.
             bool createdNew;
             using (Mutex mutex = new Mutex(true, "Local\\SecondDim", out createdNew))
             {
