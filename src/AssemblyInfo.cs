@@ -4,5 +4,5 @@ using System.Reflection;
 [assembly: AssemblyDescription("Dims one monitor while a fullscreen app runs on another monitor")]
 [assembly: AssemblyProduct("SecondDim")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyFileVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyFileVersion("1.2.1.0")]
