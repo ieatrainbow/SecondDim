@@ -1,7 +1,7 @@
 using System.Reflection;
 
 [assembly: AssemblyTitle("SecondDim")]
-[assembly: AssemblyDescription("Dims one monitor when it is idle; fullscreen mode on another monitor is optional")]
+[assembly: AssemblyDescription("Dims one monitor after a delay without activity; a fullscreen app on another monitor is optional")]
 [assembly: AssemblyProduct("SecondDim")]
 [assembly: AssemblyCompany("SecondDim contributors")]
 [assembly: AssemblyCopyright("Copyright © 2026 SecondDim contributors")]

@@ -2,7 +2,7 @@
 
 [Русский](README.md) | **English**
 
-SecondDim controls the brightness of the selected monitor through DDC/CI. While the selected monitor is idle, brightness decreases smoothly. When activity returns, brightness returns to the base level. By default, dimming turns on only while a fullscreen app runs on another monitor. You can turn this option off to dim on any idle time.
+SecondDim controls the brightness of the selected monitor through DDC/CI. While there is no activity on the selected monitor, brightness decreases smoothly. When activity returns, brightness returns to the base level. By default, dimming turns on only while a fullscreen app runs on another monitor. You can turn this option off to dim after the delay without activity.
 
 The app is portable: one exe, no installation. It runs on Windows with .NET Framework 4.8.
 
@@ -22,22 +22,22 @@ At launch, the app reads the current brightness of the selected monitor. If the 
 
 Dark theme. Settings are saved automatically. There is no "Save" button. At high DPI, the interface scales with the Windows display scale.
 
-All elements are keyboard accessible. Tab moves the focus, arrow keys change slider values, Space toggles check boxes and the Auto-dim switch, and Space or Enter presses buttons.
+All elements are keyboard accessible. Tab moves the focus, arrow keys change slider values, Space toggles check boxes and the On/off switch, and Space or Enter presses buttons.
 
 | Element | Description |
 | --- | --- |
 | Monitor | Selects the monitor to dim. The list shows the hardware code, port, and resolution. The primary monitor is marked. The button on the right refreshes the list and state |
 | Base brightness | Brightness as a DDC/CI percentage, 1 to 100%. Set with the slider or the number field |
 | Dimmed brightness | Brightness after dimming, 0% to base minus 1%. Set with the slider or the number field |
-| Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
-| Only in fullscreen mode | Dimming turns on only while another monitor shows a fullscreen window. Turn off to dim after idle time without this condition. It is on by default |
+| Delay | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
+| Only with a fullscreen app | Dimming turns on only while another monitor shows a fullscreen window. If this option is off, dimming starts after the delay without activity, even without a fullscreen window. It is on by default |
 | Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At launch, the registry path is checked against the current exe and updated if needed. If the entry cannot be changed, the check box is cleared |
 | Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
 | Status | An indicator at the top of the window and a label: not dimmed, dimmed, paused, or monitor not found. The dot on the left glows yellow when dimming is applied. A DDC/CI error replaces the state with a message and turns the dot red; the full text is shown in a tooltip. If the window is hidden, a tray notification appears once per launch |
 | About | The "i" button opens a short description of the app, the version, and the license |
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level. The button is unavailable when no monitor is found or a transition is running |
-| Auto-dim | Turns automation on and off. It is on at startup |
+| On/off | Turns automatic dimming on and off. It is on at startup |
 
 If the saved monitor is not found, the app shows "Monitor not found" and does not select another monitor automatically. Select a monitor in the list. On the first launch without a saved choice, the app selects the first non-primary monitor.
 
@@ -50,7 +50,7 @@ Closing the window hides it in the tray. A one-time notification appears on the 
 ## Tray menu
 
 - The "Open settings" item shows the window. Double-clicking the icon does the same.
-- The "Auto-dim" item turns automation on or off. A check mark means automation is on. The state matches the switch in the window.
+- The "On/off" item turns automatic dimming on or off. A check mark means automatic dimming is on. The state matches the switch in the window.
 - The "Test" item dims the monitor, holds for 2.5 seconds, then restores the base level. The item is unavailable when no monitor is found or a transition is running.
 - The "Exit" item closes the app. If the app lowered the brightness, it first restores the base level.
 
@@ -60,12 +60,12 @@ The tray icon tooltip shows the current state: normal brightness, dimmed, paused
 
 Dimming turns on when all conditions are met:
 
-1. Auto-dim is on.
+1. Automatic dimming is on.
 2. The selected monitor is found and responds to DDC/CI commands.
-3. There is no activity on the selected monitor for longer than the idle time. Activity means cursor movement on the monitor, the cursor returning to it, or a focused window on it.
-4. If "Only in fullscreen mode" is on, a visible fullscreen window is open on another monitor. The window width and height are at least 99% of the monitor size, so the window also covers the taskbar area. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
+3. There is no activity on the selected monitor for longer than the configured delay. Activity means cursor movement on the monitor, the cursor returning to it, or a focused window on it.
+4. If "Only with a fullscreen app" is on, a visible fullscreen window is open on another monitor. The window width and height are at least 99% of the monitor size, so the window also covers the taskbar area. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
 
-"Only in fullscreen mode" requires at least two monitors. If the option is off, dimming works with one monitor as well. A fullscreen video on another monitor does not create activity on the selected one.
+"Only with a fullscreen app" requires at least two monitors. If the option is off, dimming works with one monitor as well. A fullscreen video on another monitor does not create activity on the selected one.
 
 After the computer resumes from sleep, the app reapplies the current brightness state.
 
