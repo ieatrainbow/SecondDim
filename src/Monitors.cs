@@ -94,7 +94,7 @@ namespace SecondDim
                 if (wantId.Length > 0 && string.Equals(id, wantId, StringComparison.OrdinalIgnoreCase)) match = true;
                 if (!match && wantHw.Length > 0 &&
                     string.Equals(ParseHardwareId(id), wantHw, StringComparison.OrdinalIgnoreCase)) match = true;
-                if (!match && wantName.Length > 0 &&
+                if (!match && wantId.Length == 0 && wantHw.Length == 0 && wantName.Length > 0 &&
                     string.Equals(mi.szDevice, wantName, StringComparison.OrdinalIgnoreCase)) match = true;
                 if (!match && wantId.Length == 0 && wantHw.Length == 0 && wantName.Length == 0)
                 {
