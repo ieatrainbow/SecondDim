@@ -11,22 +11,24 @@ namespace SecondDim
     [DataContract]
     internal sealed class Settings
     {
-        [DataMember] public string MonitorDeviceId = "";
-        [DataMember] public string MonitorMaxKey = "";
+        [DataMember] public string MonitorDeviceId;
+        [DataMember] public string MonitorMaxKey;
         [DataMember] public int MonitorMax;
-        [DataMember] public int BasePercent = 35;
-        [DataMember] public int DimPercent = 15;
-        [DataMember] public int IdleSeconds = 120;
-        [DataMember] public int RampMs = 2000;
+        [DataMember] public int BasePercent;
+        [DataMember] public int DimPercent;
+        [DataMember] public int IdleSeconds;
+        [DataMember] public int RampMs;
         [DataMember] public bool Autostart;
         [DataMember] public bool StartMinimized;
         [DataMember] public bool CloseHintShown;
-        [DataMember] public string Language = "ru";
+        [DataMember] public string Language;
 
-        // При десериализации конструктор и инициализаторы полей не выполняются.
-        // Недостающие в JSON поля получают значения по умолчанию.
-        [OnDeserializing]
-        void SetDefaults(StreamingContext context)
+        public Settings()
+        {
+            Reset();
+        }
+
+        void Reset()
         {
             MonitorDeviceId = "";
             MonitorMaxKey = "";
@@ -39,6 +41,14 @@ namespace SecondDim
             StartMinimized = false;
             CloseHintShown = false;
             Language = "ru";
+        }
+
+        // При десериализации конструктор не выполняется. Недостающие
+        // в JSON поля получают значения по умолчанию.
+        [OnDeserializing]
+        void SetDefaults(StreamingContext context)
+        {
+            Reset();
         }
 
         // Фоновое чтение при старте и окно настроек могут сохранять одновременно.
