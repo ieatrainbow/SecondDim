@@ -1,0 +1,89 @@
+# SecondDim
+
+[Русский](README.md) | **English**
+
+SecondDim controls the brightness of the selected monitor through DDC/CI. While a fullscreen app runs on another monitor and the selected monitor is idle, brightness decreases smoothly. When activity returns, brightness returns to the base level.
+
+Portable Windows app on .NET Framework 4.8. Single file, no installation required.
+
+Download: [SecondDim.exe](https://github.com/ieatrainbow/SecondDim/releases/latest).
+
+## Launch
+
+Download `SecondDim.exe` or build it with `build.cmd`. Run the file.
+
+- A regular launch opens the settings window.
+- Starting the app again opens the window of the running instance. A second instance is not created.
+- `SecondDim.exe --tray` starts the app in the tray without a window. Autostart uses this option when "Start minimized to tray" is enabled.
+
+## Settings window
+
+Dark theme. Settings are saved immediately. There is no "Save" button.
+
+| Element | Description |
+| --- | --- |
+| Monitor | The monitor whose brightness changes. The list shows the hardware code and resolution. The primary monitor is marked. The button on the right refreshes the list |
+| Base brightness | Slider and number field: 1 to 100%. The value is a DDC/CI percentage |
+| Dimmed brightness | Slider and number field: 0% to base minus 1% |
+| Idle | Slider and number field: 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
+| Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
+| Start minimized to tray | The window does not open on autostart. Does not affect a regular launch |
+| Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it |
+| About | Button with the letter i: a short description of the app |
+| RU / EN | Switches the language. The button shows the language it switches to |
+| Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level |
+| Auto-dim | Turns automation on and off. On at startup |
+
+The close button hides the window to the tray. A one-time notification appears on the first close. To exit, use the tray menu.
+
+## Tray menu
+
+- "Open settings" — shows the window. Double-clicking the icon does the same.
+- "Auto-dim" — turns automation on or off. A check mark means automation is on. The state matches the switch in the window.
+- "Test" — dims, holds for 2.5 seconds, then restores the base level.
+- "Exit" — closes the app. If the app lowered the brightness, it first restores the base level.
+
+The icon tooltip shows the state: normal brightness, dimmed, paused, or monitor not found.
+
+## Dimming conditions
+
+Dimming turns on when all conditions are met:
+
+1. Auto-dim is on.
+2. The selected monitor is found and responds to DDC/CI commands.
+3. There is no activity on the selected monitor for longer than the idle time. Activity means cursor movement on the monitor or a focused window on it.
+4. A visible fullscreen window is open on another monitor. The window width and height are at least 95% of the monitor size. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
+
+At least two monitors are required. A fullscreen video on another monitor does not create activity on the selected one.
+
+## Settings and log
+
+- Settings: `%APPDATA%\SecondDim\settings.json`.
+- Log: `%APPDATA%\SecondDim\app.log`. When the file is larger than 256 KB, it is replaced with `app.log.old`.
+
+You can edit the JSON manually. While the app is running, changes take effect after a restart.
+
+## Files
+
+| Path | Purpose |
+| --- | --- |
+| `src\` | Source code |
+| `SecondDim.sln`, `SecondDim.csproj` | Visual Studio solution and project |
+| `build.cmd`, `build.ps1` | Builds the portable exe |
+| `tools\make-icon.ps1` | Generates the `assets\app.ico` icon |
+| `dist\SecondDim.exe` | Ready file. Not stored in Git |
+
+## Build
+
+`build.cmd` builds `dist\SecondDim.exe` with `csc.exe` and creates `assets\app.ico`. Requires Windows with .NET Framework 4.8. Visual Studio is not required.
+
+In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created in `bin\Debug`. Visual Studio builds only the files in `SecondDim.csproj`; `build.cmd` builds all `src\*.cs` files. Add new files to the project.
+
+## Limitations
+
+- DDC/CI support is required. Some monitors and adapters do not support it.
+- The same DDC/CI brightness value looks different on different monitors.
+- Reading brightness sometimes returns an error, although writing works.
+- The app runs in the user session. It exits when the user signs out.
+- The code is not signed. SmartScreen may warn once on the first launch.
+- Force-quitting the process may leave the brightness reduced. On the next launch, the app restores the saved base brightness if the current value is near the dimmed level.
