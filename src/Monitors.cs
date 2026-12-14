@@ -114,6 +114,7 @@ namespace SecondDim
         readonly string deviceId;
         readonly string hardwareId;
         readonly bool primary;
+        uint lastMaximum;
 
         public Brightness(string deviceId, string hardwareId, bool primary)
         {
@@ -151,6 +152,7 @@ namespace SecondDim
                 {
                     current = cur;
                     maximum = max;
+                    lastMaximum = max;
                     return true;
                 }
                 System.Threading.Thread.Sleep(80);
@@ -189,9 +191,11 @@ namespace SecondDim
                 bool known = ReadRaw(arr, out cur, out max);
                 if (!known)
                 {
-                    if (rampMs > 0) return false;
-                    max = 100;
+                    // Некоторые мониторы не отдают текущую яркость, но принимают запись.
+                    // Используем последнюю известную шкалу, иначе распространённую шкалу 0–100.
+                    max = lastMaximum > 0 ? lastMaximum : 100;
                     cur = 0;
+                    Log.Write("ddc read failed, direct write " + percent + "%");
                 }
 
                 if (rampMs <= 0 || !known)
