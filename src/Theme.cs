@@ -51,7 +51,6 @@ namespace SecondDim
         public static readonly Color Error = ColorTranslator.FromHtml("#E06C75");
 
         static Font body;
-        static Font small;
         static Font title;
 
         static readonly string Family = FindFamily();
@@ -77,15 +76,6 @@ namespace SecondDim
             {
                 if (body == null) body = new Font(Family, 9.75f, FontStyle.Regular, GraphicsUnit.Point);
                 return body;
-            }
-        }
-
-        public static Font Small
-        {
-            get
-            {
-                if (small == null) small = new Font(Family, 8.25f, FontStyle.Regular, GraphicsUnit.Point);
-                return small;
             }
         }
 

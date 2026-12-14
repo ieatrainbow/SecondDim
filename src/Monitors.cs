@@ -14,11 +14,6 @@ namespace SecondDim
         public Rectangle Bounds;
         public int PhysicalWidth;
         public int PhysicalHeight;
-
-        public string Key
-        {
-            get { return DeviceId; }
-        }
     }
 
     internal static class MonitorList

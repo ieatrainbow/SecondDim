@@ -132,8 +132,6 @@ namespace SecondDim
         public static extern int GetWindowLong(IntPtr h, int index);
         [DllImport("user32.dll")]
         public static extern bool GetWindowRect(IntPtr h, out RECT rect);
-        [DllImport("user32.dll")]
-        public static extern bool DestroyIcon(IntPtr hIcon);
 
         [DllImport("dwmapi.dll", EntryPoint = "DwmGetWindowAttribute")]
         public static extern int DwmGetFrameBounds(IntPtr h, int attr, out RECT val, int size);

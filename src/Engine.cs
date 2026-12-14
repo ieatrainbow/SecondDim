@@ -36,11 +36,6 @@ namespace SecondDim
             timer.Tick += new EventHandler(Tick);
         }
 
-        public MonitorInfo Monitor
-        {
-            get { return monitor; }
-        }
-
         public int LastBrightness
         {
             get { return lastBrightness; }
@@ -148,24 +143,6 @@ namespace SecondDim
             if (found == null) Log.Write("monitor: none");
             else Log.Write("monitor: " + found.HardwareId + " " + found.DeviceName + " " + found.PhysicalWidth + "x" + found.PhysicalHeight);
             OnChanged();
-        }
-
-        public int ReadBrightness()
-        {
-            if (brightness == null) return -1;
-            int value = brightness.GetPercent();
-            if (value >= 0)
-            {
-                lastBrightness = value;
-                ClearError();
-            }
-            else
-            {
-                lastBrightness = -1;
-                RaiseError("error.ddc");
-            }
-            OnChanged();
-            return value;
         }
 
         void StartupRead()
@@ -356,33 +333,6 @@ namespace SecondDim
                     Interlocked.Exchange(ref busy, 0);
                     if (!disposed) OnChanged();
                 }
-            });
-        }
-
-        public void SetBrightnessNow(int percent)
-        {
-            if (brightness == null) return;
-            int value = percent;
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                try
-                {
-                    if (brightness.SetPercent(value, 0))
-                    {
-                        lastBrightness = value;
-                        ClearError();
-                    }
-                    else
-                    {
-                        lastBrightness = -1;
-                        RaiseError("error.ddc");
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Log.Write(ex);
-                }
-                OnChanged();
             });
         }
 
