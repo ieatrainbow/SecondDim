@@ -88,11 +88,18 @@ namespace SecondDim
             TextRenderer.DrawText(g, Text, Font, textRect, Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
-            if (focused)
+            if (focused && ShowFocusCues)
             {
-                RectangleF ring = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-                Theme.StrokeRoundRect(g, ring, Dpi.Scale(this, 4f), Theme.Text);
+                Rectangle focus = new Rectangle(textLeft, 1, Math.Max(0, Width - textLeft - 1), Height - 2);
+                ControlPaint.DrawFocusRectangle(g, focus, Theme.Text, Theme.Background);
             }
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            base.WndProc(ref m);
+            // Windows сообщает об изменении подсказок фокуса отдельным сообщением.
+            if (m.Msg == 0x0128) Invalidate();
         }
 
         protected override void OnMouseEnter(EventArgs e)
