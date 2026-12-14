@@ -215,7 +215,8 @@ namespace SecondDim
 
             if (cursorOn)
             {
-                if (hasCursor && (watcher.LastCursorX != lastX || watcher.LastCursorY != lastY)) activity = true;
+                // Возврат курсора на монитор тоже считается активностью.
+                if (!hasCursor || watcher.LastCursorX != lastX || watcher.LastCursorY != lastY) activity = true;
                 lastX = watcher.LastCursorX;
                 lastY = watcher.LastCursorY;
                 hasCursor = true;

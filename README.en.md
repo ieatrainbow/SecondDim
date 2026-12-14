@@ -55,7 +55,7 @@ Dimming turns on when all conditions are met:
 
 1. Auto-dim is on.
 2. The selected monitor is found and responds to DDC/CI commands.
-3. There is no activity on the selected monitor for longer than the idle time. Activity means cursor movement on the monitor or a focused window on it.
+3. There is no activity on the selected monitor for longer than the idle time. Activity means cursor movement on the monitor, the cursor returning to it, or a focused window on it.
 4. A visible fullscreen window is open on another monitor. The window width and height are at least 95% of the monitor size. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
 
 At least two monitors are required. A fullscreen video on another monitor does not create activity on the selected one.
