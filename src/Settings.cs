@@ -78,37 +78,6 @@ namespace SecondDim
             get { return Path.Combine(Folder, "settings.json"); }
         }
 
-        // Переносит настройки из папок Dimly и MonitorDim.
-        public static void Migrate()
-        {
-            try
-            {
-                string roaming = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                string[] legacyNames = { "Dimly", "MonitorDim" };
-                for (int i = 0; i < legacyNames.Length; i++)
-                {
-                    string oldFolder = Path.Combine(roaming, legacyNames[i]);
-                    if (!Directory.Exists(oldFolder)) continue;
-
-                    if (!Directory.Exists(Folder))
-                    {
-                        Directory.Move(oldFolder, Folder);
-                        return;
-                    }
-
-                    string oldFile = Path.Combine(oldFolder, "settings.json");
-                    if (!File.Exists(FilePath) && File.Exists(oldFile))
-                    {
-                        File.Copy(oldFile, FilePath, false);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Write(ex);
-            }
-        }
-
         public static Settings Load()
         {
             return Load(FilePath);
@@ -287,7 +256,6 @@ namespace SecondDim
     {
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string ValueName = "SecondDim";
-        static readonly string[] LegacyValueNames = { "Dimly", "MonitorDim" };
 
         public static bool IsEnabled()
         {
@@ -374,31 +342,6 @@ namespace SecondDim
             return IsCurrent(enabled, startMinimized);
         }
 
-        public static bool RemoveLegacy()
-        {
-            try
-            {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true))
-                {
-                    if (key == null) return false;
-                    bool removed = false;
-                    for (int i = 0; i < LegacyValueNames.Length; i++)
-                    {
-                        string name = LegacyValueNames[i];
-                        if (key.GetValue(name) == null) continue;
-                        key.DeleteValue(name, false);
-                        Log.Write("removed legacy autostart value " + name);
-                        removed = true;
-                    }
-                    return removed;
-                }
-            }
-            catch (Exception ex)
-            {
-                Log.Write(ex);
-                return false;
-            }
-        }
     }
 
     internal static class Log

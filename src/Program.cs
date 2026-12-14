@@ -46,7 +46,6 @@ namespace SecondDim
                     HandleBackgroundException(e.ExceptionObject);
                 };
 
-                Settings.Migrate();
                 Settings settings = Settings.Load();
                 Loc.Set(settings.Language);
 
@@ -54,13 +53,6 @@ namespace SecondDim
                 {
                     MessageBox.Show(Loc.T("error.settings"), "SecondDim",
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                }
-
-                bool hadLegacy = Autostart.RemoveLegacy();
-                if (hadLegacy && !settings.Autostart)
-                {
-                    settings.Autostart = true;
-                    settings.Save();
                 }
 
                 // Сверяем автозапуск с текущим путём к exe: файл мог переехать.
