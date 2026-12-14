@@ -29,7 +29,6 @@ try {
     "/out:$out",
     '/main:SecondDim.Tests.TestProgram',
     '/reference:System.dll',
-    '/reference:System.Core.dll',
     '/reference:System.Drawing.dll',
     '/reference:System.Windows.Forms.dll',
     '/reference:System.Runtime.Serialization.dll'

@@ -49,7 +49,6 @@ $cscArgs = @(
   "/win32icon:$icon",
   "/win32manifest:$(Join-Path $root 'src\app.manifest')",
   '/reference:System.dll',
-  '/reference:System.Core.dll',
   '/reference:System.Drawing.dll',
   '/reference:System.Windows.Forms.dll',
   '/reference:System.Runtime.Serialization.dll'
