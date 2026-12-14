@@ -44,6 +44,10 @@ namespace SecondDim
         readonly Settings settings;
         readonly Engine engine;
 
+        // Список, который показан в selectMonitor. Выбор по индексу должен
+        // относиться к тому же монитору, даже если порядок перечисления изменился.
+        List<MonitorInfo> listedMonitors = new List<MonitorInfo>();
+
         readonly int padLeft;
         readonly int fieldLeft;
         readonly int fieldWidth;
@@ -357,6 +361,7 @@ namespace SecondDim
             {
                 string keep = settings.MonitorDeviceId;
                 List<MonitorInfo> list = MonitorList.Enumerate();
+                listedMonitors = list;
                 List<string> labels = new List<string>();
                 int select = -1;
                 for (int i = 0; i < list.Count; i++)
@@ -392,10 +397,10 @@ namespace SecondDim
                 UpdateStatus();
                 return;
             }
-            List<MonitorInfo> list = MonitorList.Enumerate();
-            if (selectMonitor.SelectedIndex >= 0 && selectMonitor.SelectedIndex < list.Count)
+            int index = selectMonitor.SelectedIndex;
+            if (index >= 0 && index < listedMonitors.Count)
             {
-                settings.MonitorDeviceId = list[selectMonitor.SelectedIndex].DeviceId;
+                settings.MonitorDeviceId = listedMonitors[index].DeviceId;
                 SaveNow();
                 engine.Resolve();
             }
@@ -605,9 +610,18 @@ namespace SecondDim
             buttonTest.AccessibleName = Loc.T("test.button");
             UpdateAutomationSwitch();
 
-            int previous = selectMonitor.SelectedIndex;
-            RefreshMonitors();
-            if (previous >= 0) selectMonitor.SelectedIndex = previous;
+            bool prevLoading = loading;
+            loading = true;
+            try
+            {
+                int previous = selectMonitor.SelectedIndex;
+                RefreshMonitors();
+                if (previous >= 0) selectMonitor.SelectedIndex = previous;
+            }
+            finally
+            {
+                loading = prevLoading;
+            }
 
             LayoutBottomButtons();
             UpdateStatus();
