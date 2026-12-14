@@ -36,8 +36,19 @@ namespace SecondDim
             heading.Font = Theme.Title;
             heading.ForeColor = Theme.Text;
             heading.BackColor = Color.Transparent;
-            heading.AutoSize = true;
+            heading.AutoSize = false;
+            heading.Size = heading.GetPreferredSize(Size.Empty);
             heading.Location = new Point(pad, pad);
+
+            Label meta = new Label();
+            meta.Text = string.Format(Loc.T("info.version"), Application.ProductVersion) +
+                "\n" + Loc.T("info.license");
+            meta.Font = Theme.Body;
+            meta.ForeColor = Theme.Muted;
+            meta.BackColor = Color.Transparent;
+            meta.AutoSize = false;
+            meta.Size = meta.GetPreferredSize(Size.Empty);
+            meta.Location = new Point(pad, heading.Bottom + Dpi.System(7));
 
             Label body = new Label();
             body.Font = Theme.Body;
@@ -49,7 +60,7 @@ namespace SecondDim
             body.AutoSize = false;
             body.Size = new Size(contentWidth, textSize.Height + 2);
             body.Text = text;
-            body.Location = new Point(pad, heading.Bottom + Dpi.System(12));
+            body.Location = new Point(pad, meta.Bottom + Dpi.System(14));
 
             DarkButton ok = new DarkButton();
             ok.Text = Loc.T("info.ok");
@@ -62,6 +73,7 @@ namespace SecondDim
             ClientSize = new Size(contentWidth + pad * 2, okTop + buttonHeight + pad);
 
             Controls.Add(heading);
+            Controls.Add(meta);
             Controls.Add(body);
             Controls.Add(ok);
         }

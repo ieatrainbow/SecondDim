@@ -31,7 +31,7 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 | Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At launch, the registry path is checked against the current exe and updated if needed. If the entry cannot be changed, the check box is cleared |
 | Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
 | Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
-| About | The "i" button opens a short description of the app |
+| About | The "i" button opens a short description of the app, the version, and the license |
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level |
 | Auto-dim | Turns automation on and off. It is on at startup |
@@ -77,6 +77,7 @@ You can edit the JSON manually. If the app is already running, changes take effe
 | `test.cmd`, `test.ps1` | Automated checks that do not need a monitor |
 | `tests\` | Source code of the automated checks |
 | `TESTING.md` | Manual test checklist |
+| `LICENSE` | MIT License terms |
 | `tools\make-icon.ps1` | Generates the `assets\app.ico` icon |
 | `dist\SecondDim.exe` | Ready-to-run file. Not stored in Git |
 
@@ -96,3 +97,7 @@ In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created 
 - The app runs in the user session. It exits when the user signs out.
 - The code is not signed. SmartScreen may warn once on the first launch.
 - If you force-quit the process, the brightness may stay reduced. On the next launch, the app restores the saved base brightness if the current value is near the dimmed level.
+
+## License
+
+The project is distributed under the MIT License. See `LICENSE`.

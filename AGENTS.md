@@ -9,6 +9,7 @@
 - `build.cmd`, `build.ps1` — сборка портативного exe через `csc.exe`.
 - `test.cmd`, `test.ps1`, `tests\` — автоматические проверки без монитора.
 - `TESTING.md` — ручной чек-лист.
+- `LICENSE` — лицензия MIT.
 - `assets\app.ico` — значок. Создаётся `tools\make-icon.ps1`.
 - `dist\SecondDim.exe` — готовый файл. В Git не хранится.
 
