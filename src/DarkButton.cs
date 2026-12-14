@@ -6,11 +6,13 @@ namespace SecondDim
 {
     internal sealed class DarkButton : Control
     {
+        const int TextPadding = 8;
+
         bool hover;
         bool pressed;
 
-        public bool Primary;
         public bool DrawRefresh;
+        public bool DrawInfo;
 
         public DarkButton()
         {
@@ -80,26 +82,12 @@ namespace SecondDim
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            Color fill;
-            Color border;
-            Color text;
-
-            if (Primary)
-            {
-                fill = pressed ? Theme.AccentPressed : Theme.Accent;
-                border = fill;
-                text = Theme.AccentText;
-                if (!Enabled) { fill = Theme.Surface; border = Theme.Border; text = Theme.Muted; }
-            }
-            else
-            {
-                fill = pressed ? Theme.SurfaceHover : (hover ? Theme.SurfaceHover : Theme.Surface);
-                border = hover || pressed ? Theme.BorderHover : Theme.Border;
-                text = Enabled ? Theme.Text : Theme.Muted;
-            }
+            Color fill = pressed ? Theme.SurfaceHover : (hover ? Theme.SurfaceHover : Theme.Surface);
+            Color border = hover || pressed ? Theme.BorderHover : Theme.Border;
+            Color text = Enabled ? Theme.Text : Theme.Muted;
 
             Theme.FillRoundRect(g, rect, 7f, fill);
-            if (!Primary) Theme.StrokeRoundRect(g, rect, 6.5f, border);
+            Theme.StrokeRoundRect(g, rect, 6.5f, border);
 
             if (DrawRefresh)
             {
@@ -107,8 +95,36 @@ namespace SecondDim
                 return;
             }
 
-            TextRenderer.DrawText(g, Text, Font, Rectangle.Round(rect), text,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            if (DrawInfo)
+            {
+                DrawInfoGlyph(g, text);
+                return;
+            }
+
+            Rectangle textRect = Rectangle.Round(rect);
+            textRect.Inflate(-TextPadding, 0);
+            TextRenderer.DrawText(g, Text, Font, textRect, text,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+        }
+
+        void DrawInfoGlyph(Graphics g, Color color)
+        {
+            float cx = Width / 2f;
+            float cy = Height / 2f;
+
+            using (Pen pen = new Pen(color, 1.4f))
+            {
+                pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                g.DrawEllipse(pen, cx - 7f, cy - 7f, 14f, 14f);
+                g.DrawLine(pen, cx, cy - 1f, cx, cy + 4.5f);
+            }
+
+            using (SolidBrush brush = new SolidBrush(color))
+            {
+                g.FillEllipse(brush, cx - 1.1f, cy - 5.2f, 2.2f, 2.2f);
+            }
         }
 
         void DrawRefreshGlyph(Graphics g, Color color)

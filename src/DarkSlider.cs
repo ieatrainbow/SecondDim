@@ -50,6 +50,9 @@ namespace SecondDim
         // Квадратичная шкала: удобнее для больших диапазонов (секунды простоя).
         public bool SoftScale;
 
+        // Шаг невидимых якорей при выборе значения мышью. 0 — без привязки.
+        public int SnapStep;
+
         public int Value
         {
             get { return val; }
@@ -95,7 +98,14 @@ namespace SecondDim
             if (ratio < 0f) ratio = 0f;
             if (ratio > 1f) ratio = 1f;
             if (SoftScale) ratio = ratio * ratio;
-            return min + (int)Math.Round(ratio * (max - min));
+            int value = min + (int)Math.Round(ratio * (max - min));
+            if (SnapStep > 0)
+            {
+                value = (int)Math.Round((double)value / SnapStep) * SnapStep;
+                if (value < min) value = min;
+                if (value > max) value = max;
+            }
+            return value;
         }
 
         protected override void OnPaint(PaintEventArgs e)

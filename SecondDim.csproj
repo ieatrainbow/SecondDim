@@ -51,8 +51,10 @@
     <Compile Include="src\DarkNumberBox.cs" />
     <Compile Include="src\DarkSelect.cs" />
     <Compile Include="src\DarkSlider.cs" />
+    <Compile Include="src\DarkSwitch.cs" />
     <Compile Include="src\DarkTitleBar.cs" />
     <Compile Include="src\Engine.cs" />
+    <Compile Include="src\InfoForm.cs" />
     <Compile Include="src\Loc.cs" />
     <Compile Include="src\MainForm.cs" />
     <Compile Include="src\Monitors.cs" />

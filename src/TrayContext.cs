@@ -11,7 +11,7 @@ namespace SecondDim
         readonly NotifyIcon tray;
         readonly ContextMenuStrip menu;
         readonly ToolStripMenuItem openItem;
-        readonly ToolStripMenuItem pauseItem;
+        readonly ToolStripMenuItem autoDimItem;
         readonly ToolStripMenuItem testItem;
         readonly ToolStripMenuItem exitItem;
         readonly System.Windows.Forms.Timer uiTimer;
@@ -37,11 +37,11 @@ namespace SecondDim
             menu.Padding = new Padding(2);
             openItem = new ToolStripMenuItem();
             openItem.Click += delegate { ShowForm(); };
-            pauseItem = new ToolStripMenuItem();
-            pauseItem.CheckOnClick = true;
-            pauseItem.Click += delegate
+            autoDimItem = new ToolStripMenuItem();
+            autoDimItem.CheckOnClick = true;
+            autoDimItem.Click += delegate
             {
-                engine.Paused = pauseItem.Checked;
+                engine.Paused = !autoDimItem.Checked;
                 dirty = true;
             };
             testItem = new ToolStripMenuItem();
@@ -50,7 +50,7 @@ namespace SecondDim
             exitItem.Click += delegate { ExitApp(); };
 
             menu.Items.Add(openItem);
-            menu.Items.Add(pauseItem);
+            menu.Items.Add(autoDimItem);
             menu.Items.Add(testItem);
             menu.Items.Add(new ToolStripSeparator());
             menu.Items.Add(exitItem);
@@ -97,6 +97,7 @@ namespace SecondDim
                     ApplyMenuLanguage();
                     UpdateTray();
                 };
+                form.HiddenToTray += delegate { ShowCloseHint(); };
             }
             form.ShowFromTray();
         }
@@ -104,7 +105,7 @@ namespace SecondDim
         void ApplyMenuLanguage()
         {
             openItem.Text = Loc.T("tray.open");
-            pauseItem.Text = Loc.T("tray.pause");
+            autoDimItem.Text = Loc.T("automation.label");
             testItem.Text = Loc.T("tray.test");
             exitItem.Text = Loc.T("tray.exit");
             menu.PerformLayout();
@@ -112,9 +113,18 @@ namespace SecondDim
             Log.Write("tray menu " + Loc.Language);
         }
 
+        void ShowCloseHint()
+        {
+            if (settings.CloseHintShown) return;
+            settings.CloseHintShown = true;
+            settings.Save();
+            tray.ShowBalloonTip(5000, "SecondDim", Loc.T("tray.close.text"), ToolTipIcon.Info);
+            Log.Write("close hint shown");
+        }
+
         void UpdateTray()
         {
-            pauseItem.Checked = engine.Paused;
+            autoDimItem.Checked = !engine.Paused;
 
             string tip;
             if (!engine.HasMonitor) tip = Loc.T("tray.tip.off");

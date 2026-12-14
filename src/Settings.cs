@@ -16,6 +16,7 @@ namespace SecondDim
         [DataMember] public int RampMs = 2000;
         [DataMember] public bool Autostart;
         [DataMember] public bool StartMinimized;
+        [DataMember] public bool CloseHintShown;
         [DataMember] public string Language = "ru";
 
         public static string Folder

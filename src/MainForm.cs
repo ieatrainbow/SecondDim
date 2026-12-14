@@ -28,11 +28,18 @@ namespace SecondDim
         const int PadLeft = 20;
         const int FieldLeft = 160;
         const int FieldWidth = 260;
-        const int SliderWidth = 226;
-        const int NumLeft = 394;
+        const int SliderWidth = 192;
+        const int NumLeft = 360;
         const int NumWidth = 64;
+        const int UnitLeft = 428;
+        const int UnitWidth = 30;
         const int RowPitch = 44;
         const int FirstRow = 20;
+        const int BottomTop = 292;
+        const int BottomHeight = 30;
+        const int BottomGap = 8;
+        const int InfoButtonSize = 30;
+        const int TestButtonWidth = 64;
 
         readonly Settings settings;
         readonly Engine engine;
@@ -42,7 +49,9 @@ namespace SecondDim
         Label labelDim;
         Label labelIdle;
         Label labelStatus;
-        Label labelHint;
+        Label labelBaseUnit;
+        Label labelDimUnit;
+        Label labelIdleUnit;
         DarkSelect selectMonitor;
         DarkSlider sliderBase;
         DarkSlider sliderDim;
@@ -53,16 +62,18 @@ namespace SecondDim
         DarkCheckBox checkAutostart;
         DarkCheckBox checkStartMin;
         DarkButton buttonRefresh;
-        DarkButton buttonPause;
         DarkButton buttonTest;
-        DarkButton buttonHide;
+        DarkButton buttonInfo;
         DarkButton buttonLang;
+        DarkSwitch switchAutomation;
         ToolTip toolTip;
 
         bool loading;
         bool syncing;
+        bool updatingAutomation;
 
         public event EventHandler LanguageChanged;
+        public event EventHandler HiddenToTray;
 
         public MainForm(Settings settings, Engine engine)
         {
@@ -88,7 +99,7 @@ namespace SecondDim
             Font = Theme.Body;
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
-            ClientSize = new Size(480, 362);
+            ClientSize = new Size(480, 342);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -118,6 +129,7 @@ namespace SecondDim
             numBase.Maximum = 100;
             numBase.SetBounds(NumLeft, FirstRow + RowPitch, NumWidth, 30);
             numBase.ValueChanged += NumberBaseChanged;
+            labelBaseUnit = MakeUnitLabel(FirstRow + RowPitch, "%");
 
             labelDim = MakeLabel(FirstRow + RowPitch * 2);
             sliderDim = new DarkSlider();
@@ -131,6 +143,7 @@ namespace SecondDim
             numDim.Maximum = 99;
             numDim.SetBounds(NumLeft, FirstRow + RowPitch * 2, NumWidth, 30);
             numDim.ValueChanged += NumberDimChanged;
+            labelDimUnit = MakeUnitLabel(FirstRow + RowPitch * 2, "%");
 
             labelIdle = MakeLabel(FirstRow + RowPitch * 3);
             sliderIdle = new DarkSlider();
@@ -138,6 +151,7 @@ namespace SecondDim
             sliderIdle.Maximum = 3600;
             sliderIdle.SmallChange = 10;
             sliderIdle.SoftScale = true;
+            sliderIdle.SnapStep = 5;
             sliderIdle.SetBounds(FieldLeft, FirstRow + RowPitch * 3 + 2, SliderWidth, 26);
             sliderIdle.ValueChanged += SliderIdleChanged;
 
@@ -147,6 +161,7 @@ namespace SecondDim
             numIdle.Increment = 10;
             numIdle.SetBounds(NumLeft, FirstRow + RowPitch * 3, NumWidth, 30);
             numIdle.ValueChanged += NumberIdleChanged;
+            labelIdleUnit = MakeUnitLabel(FirstRow + RowPitch * 3, Loc.T("idle.unit"));
 
             checkAutostart = new DarkCheckBox();
             checkAutostart.SetBounds(PadLeft, 196, 300, 22);
@@ -163,31 +178,23 @@ namespace SecondDim
             labelStatus.BackColor = Color.Transparent;
             labelStatus.SetBounds(PadLeft, 260, 440, 20);
 
-            labelHint = new Label();
-            labelHint.AutoSize = true;
-            labelHint.Font = Theme.Small;
-            labelHint.ForeColor = Theme.Muted;
-            labelHint.BackColor = Color.Transparent;
-            labelHint.SetBounds(PadLeft, 286, 440, 18);
+            buttonInfo = new DarkButton();
+            buttonInfo.DrawInfo = true;
+            buttonInfo.SetBounds(PadLeft, BottomTop, InfoButtonSize, BottomHeight);
+            buttonInfo.Click += delegate { ShowInfo(); };
 
             buttonLang = new DarkButton();
-            buttonLang.SetBounds(PadLeft, 314, 40, 26);
-            buttonLang.Font = Theme.Small;
-            buttonLang.AutoSize = false;
+            buttonLang.SetBounds(PadLeft + InfoButtonSize + BottomGap, BottomTop, 44, BottomHeight);
             buttonLang.Click += delegate { ToggleLanguage(); };
 
-            buttonPause = new DarkButton();
-            buttonPause.SetBounds(0, 312, 96, 30);
-            buttonPause.Click += delegate { TogglePause(); };
-
             buttonTest = new DarkButton();
-            buttonTest.SetBounds(0, 312, 150, 30);
+            buttonTest.SetBounds(buttonLang.Right + BottomGap, BottomTop, TestButtonWidth, BottomHeight);
             buttonTest.Click += delegate { engine.TestDim(); };
 
-            buttonHide = new DarkButton();
-            buttonHide.Primary = true;
-            buttonHide.SetBounds(0, 312, 130, 30);
-            buttonHide.Click += delegate { HideToTray(); };
+            switchAutomation = new DarkSwitch();
+            switchAutomation.Checked = true;
+            switchAutomation.CheckedChanged += AutomationChanged;
+            switchAutomation.SetBounds(0, BottomTop, 100, BottomHeight);
 
             Controls.Add(labelMonitor);
             Controls.Add(selectMonitor);
@@ -195,20 +202,22 @@ namespace SecondDim
             Controls.Add(labelBase);
             Controls.Add(sliderBase);
             Controls.Add(numBase);
+            Controls.Add(labelBaseUnit);
             Controls.Add(labelDim);
             Controls.Add(sliderDim);
             Controls.Add(numDim);
+            Controls.Add(labelDimUnit);
             Controls.Add(labelIdle);
             Controls.Add(sliderIdle);
             Controls.Add(numIdle);
+            Controls.Add(labelIdleUnit);
             Controls.Add(checkAutostart);
             Controls.Add(checkStartMin);
             Controls.Add(labelStatus);
-            Controls.Add(labelHint);
+            Controls.Add(buttonInfo);
             Controls.Add(buttonLang);
-            Controls.Add(buttonPause);
             Controls.Add(buttonTest);
-            Controls.Add(buttonHide);
+            Controls.Add(switchAutomation);
 
             ResumeLayout(false);
         }
@@ -221,6 +230,19 @@ namespace SecondDim
             label.ForeColor = Theme.Text;
             label.BackColor = Color.Transparent;
             label.Location = new Point(PadLeft, top + 6);
+            return label;
+        }
+
+        static Label MakeUnitLabel(int top, string text)
+        {
+            Label label = new Label();
+            label.AutoSize = false;
+            label.Font = Theme.Body;
+            label.ForeColor = Theme.Muted;
+            label.BackColor = Color.Transparent;
+            label.TextAlign = ContentAlignment.MiddleLeft;
+            label.SetBounds(UnitLeft, top, UnitWidth, 30);
+            label.Text = text;
             return label;
         }
 
@@ -390,9 +412,10 @@ namespace SecondDim
             if (settings.Autostart) Autostart.Apply(true, settings.StartMinimized);
         }
 
-        void TogglePause()
+        void AutomationChanged(object sender, EventArgs e)
         {
-            engine.Paused = !engine.Paused;
+            if (updatingAutomation) return;
+            engine.Paused = !switchAutomation.Checked;
         }
 
         void ToggleLanguage()
@@ -406,24 +429,34 @@ namespace SecondDim
             if (handler != null) handler(this, EventArgs.Empty);
         }
 
+        void ShowInfo()
+        {
+            using (InfoForm info = new InfoForm())
+            {
+                info.ShowDialog(this);
+            }
+        }
+
         public void ApplyLanguage()
         {
             bool en = settings.Language == "en";
-            Text = "SecondDim — " + Loc.T("app.title");
             buttonLang.Text = en ? "RU" : "EN";
             toolTip.SetToolTip(buttonLang, Loc.T(en ? "lang.to.ru" : "lang.to.en"));
             toolTip.SetToolTip(buttonRefresh, Loc.T("monitor.refresh"));
+            toolTip.SetToolTip(buttonInfo, Loc.T("info.tooltip"));
 
             labelMonitor.Text = Loc.T("monitor.label");
             labelBase.Text = Loc.T("base.label");
             labelDim.Text = Loc.T("dim.label");
             labelIdle.Text = Loc.T("idle.label");
+            labelIdleUnit.Text = Loc.T("idle.unit");
             checkAutostart.Text = Loc.T("autostart.check");
             checkStartMin.Text = Loc.T("startmin.check");
             buttonTest.Text = Loc.T("test.button");
-            buttonHide.Text = Loc.T("hide.button");
-            labelHint.Text = Loc.T("msg.hint");
-            UpdatePauseButton();
+            switchAutomation.Text = Loc.T("automation.label");
+            switchAutomation.AccessibleName = Loc.T("automation.label");
+            toolTip.SetToolTip(switchAutomation, Loc.T("automation.tooltip"));
+            UpdateAutomationSwitch();
 
             int previous = selectMonitor.SelectedIndex;
             RefreshMonitors();
@@ -442,15 +475,15 @@ namespace SecondDim
 
         void LayoutBottomButtons()
         {
-            int right = ClientSize.Width - PadLeft;
-            buttonHide.Left = right - buttonHide.Width;
-            buttonTest.Left = buttonHide.Left - 8 - buttonTest.Width;
-            buttonPause.Left = buttonTest.Left - 8 - buttonPause.Width;
+            int width = switchAutomation.GetPreferredSize(Size.Empty).Width;
+            switchAutomation.SetBounds(ClientSize.Width - PadLeft - width, BottomTop, width, BottomHeight);
         }
 
-        void UpdatePauseButton()
+        void UpdateAutomationSwitch()
         {
-            buttonPause.Text = Loc.T(engine.Paused ? "resume.button" : "pause.button");
+            updatingAutomation = true;
+            try { switchAutomation.Checked = !engine.Paused; }
+            finally { updatingAutomation = false; }
         }
 
         void UpdateStatus()
@@ -476,7 +509,7 @@ namespace SecondDim
                 return;
             }
             UpdateStatus();
-            UpdatePauseButton();
+            UpdateAutomationSwitch();
         }
 
         void EngineError(object sender, string key)
@@ -511,6 +544,8 @@ namespace SecondDim
             {
                 e.Cancel = true;
                 HideToTray();
+                EventHandler handler = HiddenToTray;
+                if (handler != null) handler(this, EventArgs.Empty);
                 return;
             }
             base.OnFormClosing(e);
