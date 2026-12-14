@@ -26,7 +26,8 @@ namespace SecondDim
         int lastX;
         int lastY;
         bool hasCursor;
-        DateTime lastActivity = DateTime.Now;
+        // Монотонное время в миллисекундах. Не зависит от перевода часов.
+        volatile int lastActivity = Environment.TickCount;
         volatile int lastBrightness = -1;
 
         public event EventHandler Changed;
@@ -61,7 +62,7 @@ namespace SecondDim
             set
             {
                 paused = value;
-                lastActivity = DateTime.Now;
+                lastActivity = Environment.TickCount;
                 OnChanged();
             }
         }
@@ -140,7 +141,7 @@ namespace SecondDim
 
             monitor = found;
             brightness = found == null ? null : new Brightness(found.DeviceId, found.HardwareId, found.IsPrimary);
-            lastActivity = DateTime.Now;
+            lastActivity = Environment.TickCount;
             hasCursor = false;
             lastX = 0;
             lastY = 0;
@@ -225,11 +226,12 @@ namespace SecondDim
             }
 
             if (foregroundOn) activity = true;
-            if (activity) lastActivity = DateTime.Now;
+            if (activity) lastActivity = Environment.TickCount;
 
+            int idleMs = unchecked(Environment.TickCount - lastActivity);
             bool shouldDim = !paused
                 && !foregroundOn
-                && (DateTime.Now - lastActivity).TotalSeconds >= settings.IdleSeconds
+                && idleMs >= settings.IdleSeconds * 1000
                 && watcher.HasFullscreenOutside(monitor);
 
             if (shouldDim && !dimmed) BeginTransition(true);
@@ -320,7 +322,7 @@ namespace SecondDim
                     {
                         lastBrightness = basePercent;
                         dimmed = false;
-                        lastActivity = DateTime.Now;
+                        lastActivity = Environment.TickCount;
                         ClearError();
                     }
                     else if (!disposed)
