@@ -16,6 +16,7 @@ namespace SecondDim
         volatile bool dimmed;
         volatile bool paused;
         volatile bool disposed;
+        volatile bool testActive;
         int busy;
 
         int lastX;
@@ -160,19 +161,26 @@ namespace SecondDim
                 RaiseError("error.ddc");
                 return;
             }
+            if (disposed) return;
 
             if (current <= settings.DimPercent + 2)
             {
-                target.SetPercent(settings.BasePercent, 800);
+                if (!target.SetPercent(settings.BasePercent, 800, IsExiting))
+                {
+                    if (!disposed) RaiseError("error.ddc");
+                    return;
+                }
                 current = settings.BasePercent;
                 Log.Write("startup restore " + current + "%");
             }
             else if (current != settings.BasePercent)
             {
+                if (disposed) return;
                 settings.BasePercent = current;
                 settings.Save();
             }
 
+            if (disposed) return;
             lastBrightness = current;
             Log.Write("startup brightness " + current + "%");
             OnChanged();
@@ -230,7 +238,7 @@ namespace SecondDim
                 bool ok = false;
                 try
                 {
-                    ok = targetBrightness.SetPercent(value, rampMs);
+                    ok = targetBrightness.SetPercent(value, rampMs, IsExiting);
                 }
                 catch (Exception ex)
                 {
@@ -239,8 +247,11 @@ namespace SecondDim
 
                 if (!ok)
                 {
-                    dimmed = false;
-                    RaiseError("error.ddc");
+                    if (!disposed)
+                    {
+                        dimmed = false;
+                        RaiseError("error.ddc");
+                    }
                 }
                 else
                 {
@@ -249,7 +260,7 @@ namespace SecondDim
                 }
 
                 Interlocked.Exchange(ref busy, 0);
-                OnChanged();
+                if (!disposed) OnChanged();
             });
         }
 
@@ -259,16 +270,43 @@ namespace SecondDim
             if (monitor == null || target == null) return;
             if (Interlocked.CompareExchange(ref busy, 1, 0) != 0) return;
 
+            testActive = true;
+            int dimPercent = settings.DimPercent;
+            int basePercent = settings.BasePercent;
+            int rampMs = settings.RampMs;
+
             ThreadPool.QueueUserWorkItem(delegate
             {
                 try
                 {
-                    target.SetPercent(settings.DimPercent, settings.RampMs);
-                    Thread.Sleep(2500);
-                    target.SetPercent(settings.BasePercent, settings.RampMs);
-                    lastBrightness = settings.BasePercent;
-                    dimmed = false;
-                    lastActivity = DateTime.Now;
+                    if (!target.SetPercent(dimPercent, rampMs, IsExiting))
+                    {
+                        if (!disposed) RaiseError("error.ddc");
+                        return;
+                    }
+
+                    dimmed = true;
+                    lastBrightness = dimPercent;
+                    if (!disposed) OnChanged();
+
+                    for (int waited = 0; waited < 2500; waited += 50)
+                    {
+                        if (disposed) return;
+                        Thread.Sleep(50);
+                    }
+                    if (disposed) return;
+
+                    if (target.SetPercent(basePercent, rampMs, IsExiting))
+                    {
+                        lastBrightness = basePercent;
+                        dimmed = false;
+                        lastActivity = DateTime.Now;
+                    }
+                    else if (!disposed)
+                    {
+                        dimmed = false;
+                        RaiseError("error.ddc");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -276,8 +314,9 @@ namespace SecondDim
                 }
                 finally
                 {
+                    testActive = false;
                     Interlocked.Exchange(ref busy, 0);
-                    OnChanged();
+                    if (!disposed) OnChanged();
                 }
             });
         }
@@ -313,23 +352,52 @@ namespace SecondDim
             if (handler != null) handler(this, key);
         }
 
+        bool IsExiting()
+        {
+            return disposed;
+        }
+
+        void WaitForIdle(int timeoutMs)
+        {
+            // Фоновые операции прерываются по disposed. Ждём, пока они отпустят busy.
+            int waited = 0;
+            while (busy != 0 && waited < timeoutMs)
+            {
+                Thread.Sleep(20);
+                waited += 20;
+            }
+            if (busy != 0) Log.Write("exit wait timeout");
+        }
+
         public void Dispose()
         {
+            bool wasTesting = testActive;
             disposed = true;
             timer.Stop();
             timer.Dispose();
-            if (brightness != null && dimmed)
+
+            WaitForIdle(3000);
+
+            Brightness target = brightness;
+            if (target != null && (dimmed || wasTesting))
             {
                 try
                 {
-                    brightness.SetPercent(settings.BasePercent, 500);
-                    Log.Write("exit restore " + settings.BasePercent + "%");
+                    if (target.SetPercent(settings.BasePercent, 500))
+                    {
+                        Log.Write("exit restore " + settings.BasePercent + "%");
+                    }
+                    else
+                    {
+                        Log.Write("exit restore failed");
+                    }
                 }
                 catch (Exception ex)
                 {
                     Log.Write(ex);
                 }
             }
+            dimmed = false;
         }
     }
 }

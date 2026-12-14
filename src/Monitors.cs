@@ -179,6 +179,12 @@ namespace SecondDim
 
         public bool SetPercent(int percent, int rampMs)
         {
+            return SetPercent(percent, rampMs, null);
+        }
+
+        public bool SetPercent(int percent, int rampMs, Func<bool> abort)
+        {
+            if (abort != null && abort()) return false;
             if (percent < 0) percent = 0;
             if (percent > 100) percent = 100;
 
@@ -187,6 +193,7 @@ namespace SecondDim
             if (arr == null) return false;
             try
             {
+                if (abort != null && abort()) return false;
                 uint cur, max;
                 bool known = ReadRaw(arr, out cur, out max);
                 if (!known)
@@ -200,12 +207,14 @@ namespace SecondDim
 
                 if (rampMs <= 0 || !known)
                 {
+                    if (abort != null && abort()) return false;
                     return WriteRaw(arr, ToRaw(percent, max));
                 }
 
                 int from = (int)Math.Round(100.0 * cur / max);
                 if (from == percent)
                 {
+                    if (abort != null && abort()) return false;
                     return WriteRaw(arr, ToRaw(percent, max));
                 }
 
@@ -213,6 +222,7 @@ namespace SecondDim
                 System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
                 for (int i = 1; i <= steps; i++)
                 {
+                    if (abort != null && abort()) return false;
                     int value = (int)Math.Round(from + (percent - from) * (double)i / steps);
                     if (!WriteRaw(arr, ToRaw(value, max))) return false;
                     int dueMs = (int)Math.Round((double)rampMs * i / steps);
