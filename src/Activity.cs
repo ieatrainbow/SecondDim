@@ -66,16 +66,7 @@ namespace SecondDim
                 Native.RECT r;
                 if (!GetBounds(hWnd, out r)) return true;
 
-                if (r.Left > mi.rcMonitor.Left || r.Top > mi.rcMonitor.Top ||
-                    r.Right < mi.rcMonitor.Right || r.Bottom < mi.rcMonitor.Bottom) return true;
-
-                int mw = mi.rcMonitor.Right - mi.rcMonitor.Left;
-                int mh = mi.rcMonitor.Bottom - mi.rcMonitor.Top;
-                if (mw <= 0 || mh <= 0) return true;
-
-                double cw = r.Right - r.Left;
-                double ch = r.Bottom - r.Top;
-                if (cw < mw * 0.95 || ch < mh * 0.95) return true;
+                if (!CoversMonitor(r, mi.rcMonitor)) return true;
 
                 found = true;
                 return false;
@@ -84,6 +75,23 @@ namespace SecondDim
             Native.EnumWindows(cb, IntPtr.Zero);
             GC.KeepAlive(cb);
             return found;
+        }
+
+        internal static bool CoversMonitor(Native.RECT window, Native.RECT monitor)
+        {
+            int mw = monitor.Right - monitor.Left;
+            int mh = monitor.Bottom - monitor.Top;
+            if (mw <= 0 || mh <= 0) return false;
+
+            // Края окна могут быть вложены в монитор не больше чем на 5%.
+            int toleranceX = (int)Math.Floor(mw * 0.05);
+            int toleranceY = (int)Math.Floor(mh * 0.05);
+            if (window.Left > monitor.Left + toleranceX || window.Top > monitor.Top + toleranceY ||
+                window.Right < monitor.Right - toleranceX || window.Bottom < monitor.Bottom - toleranceY) return false;
+
+            double cw = window.Right - window.Left;
+            double ch = window.Bottom - window.Top;
+            return cw * 100.0 >= mw * 95.0 && ch * 100.0 >= mh * 95.0;
         }
 
         static bool GetBounds(IntPtr hWnd, out Native.RECT r)
