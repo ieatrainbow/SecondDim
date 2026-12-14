@@ -97,21 +97,9 @@ namespace SecondDim
                 lock (saveGate)
                 {
                     if (!File.Exists(FilePath)) return new Settings();
-                    DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
                     using (FileStream fs = File.OpenRead(FilePath))
                     {
-                        // Пропускаем метку BOM, если файл сохранён сторонним редактором.
-                        if (fs.Length >= 3)
-                        {
-                            int b1 = fs.ReadByte();
-                            int b2 = fs.ReadByte();
-                            int b3 = fs.ReadByte();
-                            if (!(b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)) fs.Position = 0;
-                        }
-                        Settings s = (Settings)ser.ReadObject(fs);
-                        if (s == null) return new Settings();
-                        s.Normalize();
-                        return s;
+                        return FromJson(fs);
                     }
                 }
             }
@@ -120,6 +108,35 @@ namespace SecondDim
                 Log.Write(ex);
                 return new Settings();
             }
+        }
+
+        internal static Settings FromJson(Stream stream)
+        {
+            DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+
+            // Пропускаем метку BOM, если файл сохранён сторонним редактором.
+            if (stream.CanSeek)
+            {
+                long start = stream.Position;
+                if (stream.Length - start >= 3)
+                {
+                    int b1 = stream.ReadByte();
+                    int b2 = stream.ReadByte();
+                    int b3 = stream.ReadByte();
+                    if (!(b1 == 0xEF && b2 == 0xBB && b3 == 0xBF)) stream.Position = start;
+                }
+            }
+
+            Settings s = (Settings)ser.ReadObject(stream);
+            if (s == null) return new Settings();
+            s.Normalize();
+            return s;
+        }
+
+        internal static void WriteJson(Settings value, Stream stream)
+        {
+            DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
+            ser.WriteObject(stream, value);
         }
 
         void Normalize()
@@ -151,11 +168,10 @@ namespace SecondDim
                     Normalize();
                     Settings copy = Clone();
                     Directory.CreateDirectory(Folder);
-                    DataContractJsonSerializer ser = new DataContractJsonSerializer(typeof(Settings));
                     tmp = FilePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                     using (FileStream fs = File.Create(tmp))
                     {
-                        ser.WriteObject(fs, copy);
+                        WriteJson(copy, fs);
                     }
                     if (File.Exists(FilePath))
                     {

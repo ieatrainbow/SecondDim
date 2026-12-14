@@ -74,6 +74,9 @@ JSON можно править вручную. Если приложение у�
 | `src\` | Исходный код |
 | `SecondDim.sln`, `SecondDim.csproj` | Решение и проект Visual Studio |
 | `build.cmd`, `build.ps1` | Сборка портативного exe |
+| `test.cmd`, `test.ps1` | Автоматические проверки без монитора |
+| `tests\` | Исходный код автоматических проверок |
+| `TESTING.md` | Ручной чек-лист проверки |
 | `tools\make-icon.ps1` | Генерация значка `assets\app.ico` |
 | `dist\SecondDim.exe` | Готовый файл. В Git не хранится |
 
@@ -82,6 +85,8 @@ JSON можно править вручную. Если приложение у�
 `build.cmd` собирает `dist\SecondDim.exe` через `csc.exe` и создаёт `assets\app.ico`. Требуется Windows с .NET Framework 4.8. Visual Studio не нужна.
 
 В Visual Studio откройте `SecondDim.sln` и нажмите F5. Отладочная сборка создаётся в `bin\Debug`. Visual Studio собирает только файлы из `SecondDim.csproj`, а `build.cmd` компилирует все файлы `src\*.cs`. Новый файл добавьте в проект.
+
+`test.cmd` запускает автоматические проверки без монитора. Ручной чек-лист находится в `TESTING.md`. GitHub Actions запускает `test.cmd` и `build.cmd` при каждом push и pull request.
 
 ## Ограничения
 

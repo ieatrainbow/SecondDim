@@ -57,7 +57,7 @@ namespace SecondDim
             return list;
         }
 
-        static string ParseHardwareId(string deviceId)
+        internal static string ParseHardwareId(string deviceId)
         {
             if (string.IsNullOrEmpty(deviceId)) return "";
             string[] parts = deviceId.Split('\\');
@@ -213,7 +213,7 @@ namespace SecondDim
                     return WriteRaw(arr, ToRaw(percent, max));
                 }
 
-                int steps = Math.Max(4, Math.Min(40, rampMs / 40));
+                int steps = RampSteps(rampMs);
                 System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
                 for (int i = 1; i <= steps; i++)
                 {
@@ -237,7 +237,12 @@ namespace SecondDim
             return Native.SetVCPFeature(arr[0].hPhysicalMonitor, Native.VCP_BRIGHTNESS, value);
         }
 
-        static uint ToRaw(int percent, uint maximum)
+        internal static int RampSteps(int rampMs)
+        {
+            return Math.Max(4, Math.Min(40, rampMs / 40));
+        }
+
+        internal static uint ToRaw(int percent, uint maximum)
         {
             return (uint)Math.Round(maximum * (double)percent / 100.0);
         }

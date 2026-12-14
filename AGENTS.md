@@ -7,6 +7,8 @@
 - `src\` — исходный код.
 - `SecondDim.sln`, `SecondDim.csproj` — решение и проект Visual Studio.
 - `build.cmd`, `build.ps1` — сборка портативного exe через `csc.exe`.
+- `test.cmd`, `test.ps1`, `tests\` — автоматические проверки без монитора.
+- `TESTING.md` — ручной чек-лист.
 - `assets\app.ico` — значок. Создаётся `tools\make-icon.ps1`.
 - `dist\SecondDim.exe` — готовый файл. В Git не хранится.
 
@@ -23,22 +25,27 @@
 | Задача | Команда | Результат |
 | --- | --- | --- |
 | Портативный exe | `build.cmd` | `dist\SecondDim.exe` |
+| Автоматические проверки | `test.cmd` | `OK: N checks` |
 | Отладка | F5 в Visual Studio | `bin\Debug` |
 | Release | MSBuild, конфигурация Release | `bin\Release` |
 
 `build.cmd` компилирует все файлы `src\*.cs`. Visual Studio собирает только файлы, перечисленные в `SecondDim.csproj`. Новый файл добавляйте через Visual Studio или вручную в проект.
 
+`test.cmd` компилирует `src\*.cs`, кроме `Program.cs`, вместе с `tests\*.cs` во временный exe. Монитор для проверок не нужен. Новый тест добавьте в `tests\*.cs`. CI запускает `test.cmd` и `build.cmd` через `.github\workflows\build.yml`.
+
 ## Проверка
 
-1. Запустите `dist\SecondDim.exe`.
-2. Проверьте журнал `%APPDATA%\SecondDim\app.log`.
-3. Настройки лежат в `%APPDATA%\SecondDim\settings.json`. Отладочная и обычная сборки используют один файл.
+1. Выполните `test.cmd`. Все проверки должны пройти.
+2. Выполните `build.cmd`.
+3. Запустите `dist\SecondDim.exe` и пройдите `TESTING.md`.
+4. Проверьте журнал `%APPDATA%\SecondDim\app.log`.
+5. Настройки лежат в `%APPDATA%\SecondDim\settings.json`. Отладочная и обычная сборки используют один файл.
 
 DDC/CI иногда возвращает `-1` при чтении яркости. Запись работает.
 
 ## Что не коммитить
 
-`dist\`, `bin\`, `obj\`, `.vs\`, `*.user`, `*.pdb`, `*.log`, настройки и журнал из `%APPDATA%`. Эти пути уже в `.gitignore`.
+`dist\`, `bin\`, `obj\`, `.vs\`, `*.user`, `*.pdb`, `*.log`, `TestResults\`, `*.trx`, `coverage*`, настройки и журнал из `%APPDATA%`. Эти пути уже в `.gitignore`.
 
 Репозиторий публичный. Не добавляйте в него посторонние папки и документы.
 

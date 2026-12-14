@@ -1,0 +1,117 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Text.RegularExpressions;
+
+namespace SecondDim.Tests
+{
+    internal static class CoreTests
+    {
+        public static void Run()
+        {
+            HardwareId();
+            RawValues();
+            RampSteps();
+            FullscreenBounds();
+            Locations();
+        }
+
+        static void HardwareId()
+        {
+            TestProgram.Equal("DELA1B2",
+                MonitorList.ParseHardwareId(@"MONITOR\DELA1B2\{4d36e96e-e325-11ce-bfc1-08002be10318}"),
+                "hardware id");
+            TestProgram.Equal("", MonitorList.ParseHardwareId(""), "empty hardware id");
+            TestProgram.Equal("", MonitorList.ParseHardwareId("MONITOR"), "hardware id without slash");
+        }
+
+        static void RawValues()
+        {
+            TestProgram.Equal(35u, Brightness.ToRaw(35, 100), "raw 35 of 100");
+            TestProgram.Equal(30u, Brightness.ToRaw(15, 200), "raw 15 of 200");
+            TestProgram.Equal(0u, Brightness.ToRaw(0, 100), "raw 0");
+            TestProgram.Equal(100u, Brightness.ToRaw(100, 100), "raw 100");
+        }
+
+        static void RampSteps()
+        {
+            TestProgram.Equal(40, Brightness.RampSteps(2000), "ramp steps 2000");
+            TestProgram.Equal(40, Brightness.RampSteps(10000), "ramp steps 10000");
+            TestProgram.Equal(5, Brightness.RampSteps(200), "ramp steps 200");
+            TestProgram.Equal(4, Brightness.RampSteps(100), "ramp steps 100");
+            TestProgram.Equal(4, Brightness.RampSteps(0), "ramp steps 0");
+        }
+
+        static void FullscreenBounds()
+        {
+            Native.RECT monitor = Rect(0, 0, 1920, 1080);
+
+            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(0, 0, 1920, 1080), monitor), "fullscreen exact");
+            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(48, 27, 1872, 1053), monitor), "fullscreen 95 percent");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(58, 33, 1862, 1047), monitor), "fullscreen below 95 percent");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(0, 0, 1000, 1000), monitor), "fullscreen too small");
+            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(1, 0, 1920, 1080), monitor), "fullscreen one pixel offset");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(200, 0, 1920, 1080), monitor), "fullscreen shifted too far");
+            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(-10, -10, 1930, 1090), monitor), "fullscreen larger than monitor");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(0, 0, 0, 0), monitor), "fullscreen empty monitor");
+        }
+
+        static Native.RECT Rect(int left, int top, int right, int bottom)
+        {
+            Native.RECT rect = new Native.RECT();
+            rect.Left = left;
+            rect.Top = top;
+            rect.Right = right;
+            rect.Bottom = bottom;
+            return rect;
+        }
+
+        static void Locations()
+        {
+            Dictionary<string, string> ru = Dictionary("Ru");
+            Dictionary<string, string> en = Dictionary("En");
+            if (ru == null || en == null) return;
+
+            TestProgram.Equal(ru.Count, en.Count, "RU/EN key count");
+            foreach (string key in ru.Keys)
+            {
+                TestProgram.Check(!string.IsNullOrEmpty(ru[key]), "RU value " + key);
+                if (!en.ContainsKey(key))
+                {
+                    TestProgram.Check(false, "EN key " + key);
+                    continue;
+                }
+                TestProgram.Check(!string.IsNullOrEmpty(en[key]), "EN value " + key);
+                TestProgram.Equal(Placeholders(ru[key]), Placeholders(en[key]), "placeholders " + key);
+            }
+
+            Loc.Set("en");
+            TestProgram.Equal("Monitor", Loc.T("monitor.label"), "EN lookup");
+            Loc.Set("ru");
+            TestProgram.Equal("Монитор", Loc.T("monitor.label"), "RU lookup");
+            Loc.Set("de");
+            TestProgram.Equal("ru", Loc.Language, "unknown language falls back");
+            TestProgram.Equal("unknown.key", Loc.T("unknown.key"), "unknown key");
+            Loc.Set("ru");
+        }
+
+        static Dictionary<string, string> Dictionary(string field)
+        {
+            FieldInfo info = typeof(Loc).GetField(field, BindingFlags.NonPublic | BindingFlags.Static);
+            TestProgram.NotNull(info, "Loc." + field);
+            if (info == null) return null;
+            Dictionary<string, string> value = info.GetValue(null) as Dictionary<string, string>;
+            TestProgram.NotNull(value, "Loc." + field + " value");
+            return value;
+        }
+
+        static string Placeholders(string value)
+        {
+            MatchCollection matches = Regex.Matches(value, @"\{[^}]+\}");
+            List<string> list = new List<string>();
+            foreach (Match match in matches) list.Add(match.Value);
+            list.Sort(StringComparer.Ordinal);
+            return string.Join(",", list.ToArray());
+        }
+    }
+}

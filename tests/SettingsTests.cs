@@ -1,0 +1,140 @@
+using System;
+using System.IO;
+using System.Runtime.Serialization;
+using System.Text;
+
+namespace SecondDim.Tests
+{
+    internal static class SettingsTests
+    {
+        public static void Run()
+        {
+            Defaults();
+            PartialJson();
+            Bounds();
+            Bom();
+            RoundTrip();
+            BrokenJson();
+        }
+
+        static Settings Parse(string json)
+        {
+            using (MemoryStream stream = new MemoryStream(Encoding.UTF8.GetBytes(json)))
+            {
+                return Settings.FromJson(stream);
+            }
+        }
+
+        static void Defaults()
+        {
+            Settings s = Parse("{}");
+            TestProgram.Equal(35, s.BasePercent, "default base");
+            TestProgram.Equal(15, s.DimPercent, "default dim");
+            TestProgram.Equal(120, s.IdleSeconds, "default idle");
+            TestProgram.Equal(2000, s.RampMs, "default ramp");
+            TestProgram.Equal(false, s.Autostart, "default autostart");
+            TestProgram.Equal(false, s.StartMinimized, "default start minimized");
+            TestProgram.Equal(false, s.CloseHintShown, "default close hint");
+            TestProgram.Equal("ru", s.Language, "default language");
+            TestProgram.Equal("", s.MonitorDeviceId, "default monitor");
+        }
+
+        static void PartialJson()
+        {
+            Settings s = Parse(@"{""Language"":""en""}");
+            TestProgram.Equal("en", s.Language, "partial language");
+            TestProgram.Equal(35, s.BasePercent, "partial base");
+            TestProgram.Equal(15, s.DimPercent, "partial dim");
+            TestProgram.Equal(120, s.IdleSeconds, "partial idle");
+            TestProgram.Equal(2000, s.RampMs, "partial ramp");
+
+            Settings b = Parse(@"{""BasePercent"":50}");
+            TestProgram.Equal(50, b.BasePercent, "partial base value");
+            TestProgram.Equal(15, b.DimPercent, "partial base keeps dim");
+            TestProgram.Equal(120, b.IdleSeconds, "partial base keeps idle");
+            TestProgram.Equal("ru", b.Language, "partial base keeps language");
+        }
+
+        static void Bounds()
+        {
+            Settings low = Parse(@"{""BasePercent"":0,""DimPercent"":-5,""IdleSeconds"":1,""RampMs"":-1,""Language"":""de""}");
+            TestProgram.Equal(1, low.BasePercent, "base lower bound");
+            TestProgram.Equal(0, low.DimPercent, "dim lower bound");
+            TestProgram.Equal(5, low.IdleSeconds, "idle lower bound");
+            TestProgram.Equal(0, low.RampMs, "ramp lower bound");
+            TestProgram.Equal("ru", low.Language, "unknown language");
+
+            Settings high = Parse(@"{""BasePercent"":101,""DimPercent"":100,""IdleSeconds"":7200,""RampMs"":20000}");
+            TestProgram.Equal(100, high.BasePercent, "base upper bound");
+            TestProgram.Equal(99, high.DimPercent, "dim below base");
+            TestProgram.Equal(3600, high.IdleSeconds, "idle upper bound");
+            TestProgram.Equal(10000, high.RampMs, "ramp upper bound");
+
+            Settings equal = Parse(@"{""BasePercent"":50,""DimPercent"":50}");
+            TestProgram.Equal(49, equal.DimPercent, "dim equal to base");
+
+            Settings empty = Parse(@"{""MonitorDeviceId"":null}");
+            TestProgram.Equal("", empty.MonitorDeviceId, "null monitor");
+        }
+
+        static void Bom()
+        {
+            byte[] json = Encoding.UTF8.GetBytes(@"{""BasePercent"":44}");
+            byte[] preamble = new UTF8Encoding(true).GetPreamble();
+            byte[] data = new byte[preamble.Length + json.Length];
+            Buffer.BlockCopy(preamble, 0, data, 0, preamble.Length);
+            Buffer.BlockCopy(json, 0, data, preamble.Length, json.Length);
+
+            using (MemoryStream stream = new MemoryStream(data))
+            {
+                Settings s = Settings.FromJson(stream);
+                TestProgram.Equal(44, s.BasePercent, "BOM json");
+            }
+        }
+
+        static void RoundTrip()
+        {
+            Settings original = new Settings();
+            original.MonitorDeviceId = @"MONITOR\DELA1B2\{00000000-0000-0000-0000-000000000000}";
+            original.BasePercent = 42;
+            original.DimPercent = 12;
+            original.IdleSeconds = 300;
+            original.RampMs = 1500;
+            original.Autostart = true;
+            original.StartMinimized = true;
+            original.CloseHintShown = true;
+            original.Language = "en";
+
+            using (MemoryStream stream = new MemoryStream())
+            {
+                Settings.WriteJson(original, stream);
+                stream.Position = 0;
+                Settings copy = Settings.FromJson(stream);
+
+                TestProgram.Equal(original.MonitorDeviceId, copy.MonitorDeviceId, "round-trip monitor");
+                TestProgram.Equal(original.BasePercent, copy.BasePercent, "round-trip base");
+                TestProgram.Equal(original.DimPercent, copy.DimPercent, "round-trip dim");
+                TestProgram.Equal(original.IdleSeconds, copy.IdleSeconds, "round-trip idle");
+                TestProgram.Equal(original.RampMs, copy.RampMs, "round-trip ramp");
+                TestProgram.Equal(original.Autostart, copy.Autostart, "round-trip autostart");
+                TestProgram.Equal(original.StartMinimized, copy.StartMinimized, "round-trip start minimized");
+                TestProgram.Equal(original.CloseHintShown, copy.CloseHintShown, "round-trip close hint");
+                TestProgram.Equal(original.Language, copy.Language, "round-trip language");
+            }
+        }
+
+        static void BrokenJson()
+        {
+            bool threw = false;
+            try
+            {
+                Parse("{oops");
+            }
+            catch (SerializationException)
+            {
+                threw = true;
+            }
+            TestProgram.Check(threw, "broken json throws");
+        }
+    }
+}

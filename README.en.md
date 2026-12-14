@@ -74,6 +74,9 @@ You can edit the JSON manually. If the app is already running, changes take effe
 | `src\` | Source code |
 | `SecondDim.sln`, `SecondDim.csproj` | Visual Studio solution and project |
 | `build.cmd`, `build.ps1` | Builds the portable exe |
+| `test.cmd`, `test.ps1` | Automated checks that do not need a monitor |
+| `tests\` | Source code of the automated checks |
+| `TESTING.md` | Manual test checklist |
 | `tools\make-icon.ps1` | Generates the `assets\app.ico` icon |
 | `dist\SecondDim.exe` | Ready-to-run file. Not stored in Git |
 
@@ -82,6 +85,8 @@ You can edit the JSON manually. If the app is already running, changes take effe
 `build.cmd` builds `dist\SecondDim.exe` with `csc.exe` and creates `assets\app.ico`. Requires Windows with .NET Framework 4.8. Visual Studio is not required.
 
 In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created in `bin\Debug`. Visual Studio builds only the files in `SecondDim.csproj`, while `build.cmd` compiles all `src\*.cs` files. Add new files to the project.
+
+`test.cmd` runs automated checks that do not need a monitor. The manual checklist is in `TESTING.md`. GitHub Actions runs `test.cmd` and `build.cmd` on every push and pull request.
 
 ## Limitations
 
