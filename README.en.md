@@ -4,7 +4,7 @@
 
 SecondDim controls the brightness of the selected monitor through DDC/CI. While a fullscreen app runs on another monitor and the selected monitor is idle, brightness decreases smoothly. When activity returns, brightness returns to the base level.
 
-Portable Windows app on .NET Framework 4.8. Single file, no installation required.
+The app is portable: one exe, no installation. It runs on Windows with .NET Framework 4.8.
 
 Download: [SecondDim.exe](https://github.com/ieatrainbow/SecondDim/releases/latest).
 
@@ -22,28 +22,28 @@ Dark theme. Settings are saved immediately. There is no "Save" button.
 
 | Element | Description |
 | --- | --- |
-| Monitor | The monitor whose brightness changes. The list shows the hardware code and resolution. The primary monitor is marked. The button on the right refreshes the list |
-| Base brightness | Slider and number field: 1 to 100%. The value is a DDC/CI percentage |
-| Dimmed brightness | Slider and number field: 0% to base minus 1% |
-| Idle | Slider and number field: 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
+| Monitor | Selects the monitor to dim. The list shows the hardware code and resolution. The primary monitor is marked. The button on the right refreshes the list |
+| Base brightness | Brightness as a DDC/CI percentage, 1 to 100%. Set with the slider or the number field |
+| Dimmed brightness | Brightness after dimming, 0% to base minus 1%. Set with the slider or the number field |
+| Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
 | Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` |
-| Start minimized to tray | The window does not open on autostart. Does not affect a regular launch |
+| Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
 | Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it |
-| About | Button with the letter i: a short description of the app |
+| About | The "i" button opens a short description of the app |
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level |
-| Auto-dim | Turns automation on and off. On at startup |
+| Auto-dim | Turns automation on and off. It is on at startup |
 
-The close button hides the window to the tray. A one-time notification appears on the first close. To exit, use the tray menu.
+Closing the window hides it in the tray. A one-time notification appears on the first close. To exit, use the tray menu.
 
 ## Tray menu
 
-- "Open settings" — shows the window. Double-clicking the icon does the same.
-- "Auto-dim" — turns automation on or off. A check mark means automation is on. The state matches the switch in the window.
-- "Test" — dims, holds for 2.5 seconds, then restores the base level.
-- "Exit" — closes the app. If the app lowered the brightness, it first restores the base level.
+- The "Open settings" item shows the window. Double-clicking the icon does the same.
+- The "Auto-dim" item turns automation on or off. A check mark means automation is on. The state matches the switch in the window.
+- The "Test" item dims the monitor, holds for 2.5 seconds, then restores the base level.
+- The "Exit" item closes the app. If the app lowered the brightness, it first restores the base level.
 
-The icon tooltip shows the state: normal brightness, dimmed, paused, or monitor not found.
+The tray icon tooltip shows the current state: normal brightness, dimmed, paused, or monitor not found.
 
 ## Dimming conditions
 
@@ -61,7 +61,7 @@ At least two monitors are required. A fullscreen video on another monitor does n
 - Settings: `%APPDATA%\SecondDim\settings.json`.
 - Log: `%APPDATA%\SecondDim\app.log`. When the file is larger than 256 KB, it is replaced with `app.log.old`.
 
-You can edit the JSON manually. While the app is running, changes take effect after a restart.
+You can edit the JSON manually. If the app is already running, changes take effect after a restart.
 
 ## Files
 
@@ -71,19 +71,19 @@ You can edit the JSON manually. While the app is running, changes take effect af
 | `SecondDim.sln`, `SecondDim.csproj` | Visual Studio solution and project |
 | `build.cmd`, `build.ps1` | Builds the portable exe |
 | `tools\make-icon.ps1` | Generates the `assets\app.ico` icon |
-| `dist\SecondDim.exe` | Ready file. Not stored in Git |
+| `dist\SecondDim.exe` | Ready-to-run file. Not stored in Git |
 
 ## Build
 
 `build.cmd` builds `dist\SecondDim.exe` with `csc.exe` and creates `assets\app.ico`. Requires Windows with .NET Framework 4.8. Visual Studio is not required.
 
-In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created in `bin\Debug`. Visual Studio builds only the files in `SecondDim.csproj`; `build.cmd` builds all `src\*.cs` files. Add new files to the project.
+In Visual Studio, open `SecondDim.sln` and press F5. The debug build is created in `bin\Debug`. Visual Studio builds only the files in `SecondDim.csproj`, while `build.cmd` compiles all `src\*.cs` files. Add new files to the project.
 
 ## Limitations
 
 - DDC/CI support is required. Some monitors and adapters do not support it.
 - The same DDC/CI brightness value looks different on different monitors.
-- Reading brightness sometimes returns an error, although writing works.
+- Brightness reads sometimes fail even when brightness writes work.
 - The app runs in the user session. It exits when the user signs out.
 - The code is not signed. SmartScreen may warn once on the first launch.
-- Force-quitting the process may leave the brightness reduced. On the next launch, the app restores the saved base brightness if the current value is near the dimmed level.
+- If you force-quit the process, the brightness may stay reduced. On the next launch, the app restores the saved base brightness if the current value is near the dimmed level.
