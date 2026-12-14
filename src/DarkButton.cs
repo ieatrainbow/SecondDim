@@ -122,7 +122,7 @@ namespace SecondDim
             g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
             RectangleF rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            Color fill = pressed ? Theme.SurfaceHover : (hover ? Theme.SurfaceHover : Theme.Surface);
+            Color fill = (pressed || hover) ? Theme.SurfaceHover : Theme.Surface;
             Color border = focused ? Theme.Accent : (hover || pressed ? Theme.BorderHover : Theme.Border);
             Color text = Enabled ? Theme.Text : Theme.Muted;
 
