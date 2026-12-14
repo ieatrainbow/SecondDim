@@ -314,6 +314,7 @@ namespace SecondDim
 
             int idleMs = unchecked(Environment.TickCount - lastActivity);
             bool shouldDim = ShouldDim(paused, foregroundOn, idleMs, settings.IdleSeconds,
+                settings.FullscreenOnly,
                 delegate { return watcher.HasFullscreenOutside(monitor); });
 
             if (shouldDim && !dimmed) BeginTransition(true);
@@ -321,12 +322,11 @@ namespace SecondDim
         }
 
         internal static bool ShouldDim(bool paused, bool foregroundOn, int idleMs, int idleSeconds,
-            Func<bool> fullscreenOutside)
+            bool fullscreenOnly, Func<bool> fullscreenOutside)
         {
-            return !paused
-                && !foregroundOn
-                && idleMs >= idleSeconds * 1000
-                && fullscreenOutside();
+            if (paused || foregroundOn || idleMs < idleSeconds * 1000) return false;
+            // В режиме без полноэкранного окна поиск окна не нужен.
+            return !fullscreenOnly || fullscreenOutside();
         }
 
         void BeginTransition(bool dim)

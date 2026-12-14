@@ -2,7 +2,7 @@
 
 [Русский](README.md) | **English**
 
-SecondDim controls the brightness of the selected monitor through DDC/CI. While a fullscreen app runs on another monitor and the selected monitor is idle, brightness decreases smoothly. When activity returns, brightness returns to the base level.
+SecondDim controls the brightness of the selected monitor through DDC/CI. While the selected monitor is idle, brightness decreases smoothly. When activity returns, brightness returns to the base level. By default, dimming turns on only while a fullscreen app runs on another monitor. You can turn this option off to dim on any idle time.
 
 The app is portable: one exe, no installation. It runs on Windows with .NET Framework 4.8.
 
@@ -30,9 +30,10 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 | Base brightness | Brightness as a DDC/CI percentage, 1 to 100%. Set with the slider or the number field |
 | Dimmed brightness | Brightness after dimming, 0% to base minus 1%. Set with the slider or the number field |
 | Idle | Time without activity, 5 to 3600 seconds. The slider scale is nonlinear; mouse selection snaps to 5-second steps |
+| Only in fullscreen mode | Dimming turns on only while another monitor shows a fullscreen window. Turn off to dim after idle time without this condition. It is on by default |
 | Start with Windows | Autostart through `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`. At launch, the registry path is checked against the current exe and updated if needed. If the entry cannot be changed, the check box is cleared |
 | Start minimized to tray | The window does not open on autostart. This option does not affect a regular launch |
-| Status | Normal brightness, dimmed, paused, or monitor not found. The last known brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
+| Status | An indicator at the top of the window and a label: not dimmed, dimmed, paused, or monitor not found. The dot on the left glows yellow when dimming is applied. A DDC/CI error replaces the state with a message and turns the dot red; the full text is shown in a tooltip. If the window is hidden, a tray notification appears once per launch |
 | About | The "i" button opens a short description of the app, the version, and the license |
 | RU / EN | Switches the language. The button shows the language it switches to |
 | Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level. The button is unavailable when no monitor is found or a transition is running |
@@ -62,9 +63,9 @@ Dimming turns on when all conditions are met:
 1. Auto-dim is on.
 2. The selected monitor is found and responds to DDC/CI commands.
 3. There is no activity on the selected monitor for longer than the idle time. Activity means cursor movement on the monitor, the cursor returning to it, or a focused window on it.
-4. A visible fullscreen window is open on another monitor. The window width and height are at least 95% of the monitor size. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
+4. If "Only in fullscreen mode" is on, a visible fullscreen window is open on another monitor. The window width and height are at least 99% of the monitor size, so the window also covers the taskbar area. The window is not maximized with the "Maximize" button; minimized and tool windows do not count.
 
-At least two monitors are required. A fullscreen video on another monitor does not create activity on the selected one.
+"Only in fullscreen mode" requires at least two monitors. If the option is off, dimming works with one monitor as well. A fullscreen video on another monitor does not create activity on the selected one.
 
 After the computer resumes from sleep, the app reapplies the current brightness state.
 

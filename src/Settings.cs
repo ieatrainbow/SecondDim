@@ -17,6 +17,7 @@ namespace SecondDim
         [DataMember] public int BasePercent;
         [DataMember] public int DimPercent;
         [DataMember] public int IdleSeconds;
+        [DataMember] public bool FullscreenOnly;
         [DataMember] public int RampMs;
         [DataMember] public bool Autostart;
         [DataMember] public bool StartMinimized;
@@ -36,6 +37,7 @@ namespace SecondDim
             BasePercent = 35;
             DimPercent = 15;
             IdleSeconds = 120;
+            FullscreenOnly = true;
             RampMs = 2000;
             Autostart = false;
             StartMinimized = false;

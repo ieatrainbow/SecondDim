@@ -40,8 +40,8 @@ namespace SecondDim
         const int UnitLeft = 456;
         const int UnitWidth = 38;
         const int RowPitch = 44;
-        const int FirstRow = 20;
-        const int BottomTop = 292;
+        const int FirstRow = 50;
+        const int BottomTop = 322;
         const int BottomHeight = 30;
         const int BottomGap = 8;
         const int InfoButtonSize = 30;
@@ -74,7 +74,6 @@ namespace SecondDim
         Label labelBase;
         Label labelDim;
         Label labelIdle;
-        Label labelStatus;
         Label labelBaseUnit;
         Label labelDimUnit;
         Label labelIdleUnit;
@@ -85,6 +84,7 @@ namespace SecondDim
         DarkNumberBox numBase;
         DarkNumberBox numDim;
         DarkNumberBox numIdle;
+        DarkCheckBox checkFullscreen;
         DarkCheckBox checkAutostart;
         DarkCheckBox checkStartMin;
         DarkButton buttonRefresh;
@@ -92,6 +92,7 @@ namespace SecondDim
         DarkButton buttonInfo;
         DarkButton buttonLang;
         DarkSwitch switchAutomation;
+        StatusLight statusLight;
         ToolTip toolTip;
 
         readonly System.Windows.Forms.Timer saveTimer = new System.Windows.Forms.Timer();
@@ -153,13 +154,13 @@ namespace SecondDim
             int rowHeight = Dpi.System(30);
             int sliderHeight = Dpi.System(26);
             int checkHeight = Dpi.System(22);
-            int statusHeight = Dpi.System(20);
+            int statusHeight = Dpi.System(24);
 
             Text = "SecondDim";
             Font = Theme.Body;
             BackColor = Theme.Background;
             ForeColor = Theme.Text;
-            ClientSize = new Size(Dpi.System(514), Dpi.System(342));
+            ClientSize = new Size(Dpi.System(514), Dpi.System(372));
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
@@ -224,21 +225,29 @@ namespace SecondDim
             numIdle.ValueChanged += NumberIdleChanged;
             labelIdleUnit = MakeUnitLabel(firstRow + rowPitch * 3, Loc.T("idle.unit"));
 
+            checkFullscreen = new DarkCheckBox();
+            checkFullscreen.SetBounds(padLeft, Dpi.System(220), Dpi.System(360), checkHeight);
+            checkFullscreen.CheckedChanged += FullscreenChanged;
+
+            // Разделитель отделяет настройку затемнения от автозапуска и трея.
+            Panel separator = new Panel();
+            separator.BackColor = Theme.Border;
+            separator.AccessibleRole = AccessibleRole.Separator;
+            separator.SetBounds(padLeft, Dpi.System(248), ClientSize.Width - padLeft * 2, Dpi.System(1));
+
             checkAutostart = new DarkCheckBox();
-            checkAutostart.SetBounds(padLeft, Dpi.System(196), Dpi.System(300), checkHeight);
+            checkAutostart.SetBounds(padLeft, Dpi.System(260), Dpi.System(300), checkHeight);
             checkAutostart.CheckedChanged += AutostartChanged;
 
             checkStartMin = new DarkCheckBox();
-            checkStartMin.SetBounds(padLeft, Dpi.System(224), Dpi.System(300), checkHeight);
+            checkStartMin.SetBounds(padLeft, Dpi.System(288), Dpi.System(300), checkHeight);
             checkStartMin.CheckedChanged += StartMinChanged;
 
-            labelStatus = new Label();
-            labelStatus.AutoSize = true;
-            labelStatus.Font = Theme.Body;
-            labelStatus.ForeColor = Theme.Text;
-            labelStatus.BackColor = Color.Transparent;
-            labelStatus.AccessibleRole = AccessibleRole.Alert;
-            labelStatus.SetBounds(padLeft, Dpi.System(260), Dpi.System(440), statusHeight);
+            statusLight = new StatusLight();
+            // Внутри StatusLight точка имеет отступ 4 px. Сдвигаем элемент,
+            // чтобы левый край точки совпал с левым краем подписей.
+            statusLight.SetBounds(padLeft - Dpi.System(4), Dpi.System(16),
+                ClientSize.Width - padLeft * 2 + Dpi.System(4), statusHeight);
 
             buttonInfo = new DarkButton();
             buttonInfo.DrawInfo = true;
@@ -273,9 +282,11 @@ namespace SecondDim
             Controls.Add(sliderIdle);
             Controls.Add(numIdle);
             Controls.Add(labelIdleUnit);
+            Controls.Add(checkFullscreen);
+            Controls.Add(separator);
             Controls.Add(checkAutostart);
             Controls.Add(checkStartMin);
-            Controls.Add(labelStatus);
+            Controls.Add(statusLight);
             Controls.Add(buttonInfo);
             Controls.Add(buttonLang);
             Controls.Add(buttonTest);
@@ -289,12 +300,13 @@ namespace SecondDim
             numDim.TabIndex = 5;
             sliderIdle.TabIndex = 6;
             numIdle.TabIndex = 7;
-            checkAutostart.TabIndex = 8;
-            checkStartMin.TabIndex = 9;
-            buttonInfo.TabIndex = 10;
-            buttonLang.TabIndex = 11;
-            buttonTest.TabIndex = 12;
-            switchAutomation.TabIndex = 13;
+            checkFullscreen.TabIndex = 8;
+            checkAutostart.TabIndex = 9;
+            checkStartMin.TabIndex = 10;
+            buttonInfo.TabIndex = 11;
+            buttonLang.TabIndex = 12;
+            buttonTest.TabIndex = 13;
+            switchAutomation.TabIndex = 14;
 
             ResumeLayout(false);
         }
@@ -330,6 +342,7 @@ namespace SecondDim
             {
                 RefreshMonitors();
                 SyncValues();
+                checkFullscreen.Checked = settings.FullscreenOnly;
                 checkAutostart.Checked = settings.Autostart;
                 checkStartMin.Checked = settings.StartMinimized;
                 buttonLang.Text = settings.Language == "en" ? "RU" : "EN";
@@ -492,6 +505,13 @@ namespace SecondDim
             SaveSoon();
         }
 
+        void FullscreenChanged(object sender, EventArgs e)
+        {
+            if (loading) return;
+            settings.FullscreenOnly = checkFullscreen.Checked;
+            SaveNow();
+        }
+
         void AutostartChanged(object sender, EventArgs e)
         {
             if (loading) return;
@@ -594,12 +614,14 @@ namespace SecondDim
             labelDim.Text = Loc.T("dim.label");
             labelIdle.Text = Loc.T("idle.label");
             labelIdleUnit.Text = Loc.T("idle.unit");
+            checkFullscreen.Text = Loc.T("fullscreen.check");
             checkAutostart.Text = Loc.T("autostart.check");
             checkStartMin.Text = Loc.T("startmin.check");
             buttonTest.Text = Loc.T("test.button");
             switchAutomation.Text = Loc.T("automation.label");
             switchAutomation.AccessibleName = Loc.T("automation.label");
             toolTip.SetToolTip(switchAutomation, Loc.T("automation.tooltip"));
+            toolTip.SetToolTip(checkFullscreen, Loc.T("fullscreen.tooltip"));
 
             selectMonitor.AccessibleName = Loc.T("monitor.label");
             sliderBase.AccessibleName = Loc.T("base.label");
@@ -608,6 +630,7 @@ namespace SecondDim
             numDim.SetAccessibleLabel(Loc.T("dim.label"));
             sliderIdle.AccessibleName = Loc.T("idle.label");
             numIdle.SetAccessibleLabel(Loc.T("idle.label"));
+            checkFullscreen.AccessibleName = Loc.T("fullscreen.check");
             checkAutostart.AccessibleName = Loc.T("autostart.check");
             checkStartMin.AccessibleName = Loc.T("startmin.check");
             buttonRefresh.AccessibleName = Loc.T("monitor.refresh");
@@ -662,26 +685,45 @@ namespace SecondDim
             if (error != null)
             {
                 string text = Loc.T(error);
-                labelStatus.Text = text;
-                labelStatus.ForeColor = Theme.Error;
-                toolTip.SetToolTip(labelStatus, text);
+                statusLight.Text = text;
+                statusLight.AccessibleName = text;
+                statusLight.ForeColor = Theme.Error;
+                statusLight.LampColor = Theme.Error;
+                statusLight.LampOn = false;
+                toolTip.SetToolTip(statusLight, text);
                 return;
             }
 
-            labelStatus.ForeColor = Theme.Text;
-            toolTip.SetToolTip(labelStatus, null);
+            statusLight.ForeColor = Theme.Text;
+            toolTip.SetToolTip(statusLight, null);
 
             string state;
-            if (!engine.HasMonitor) state = Loc.T("state.nomonitor");
-            else if (engine.Paused) state = Loc.T("state.paused");
-            else if (engine.Dimmed) state = Loc.T("state.dimmed");
-            else state = Loc.T("state.normal");
+            bool dimmed = false;
+            if (!engine.HasMonitor)
+            {
+                state = Loc.T("state.nomonitor");
+                statusLight.LampColor = Theme.Error;
+            }
+            else if (engine.Paused)
+            {
+                state = Loc.T("state.paused");
+                statusLight.LampColor = Theme.Muted;
+            }
+            else if (engine.Dimmed)
+            {
+                state = Loc.T("state.dimmed");
+                statusLight.LampColor = Theme.Accent;
+                dimmed = true;
+            }
+            else
+            {
+                state = Loc.T("state.normal");
+                statusLight.LampColor = Theme.Muted;
+            }
 
-            string brightness = engine.LastBrightness >= 0
-                ? string.Format(Loc.T("state.brightness"), engine.LastBrightness)
-                : Loc.T("state.brightness.unknown");
-
-            labelStatus.Text = state + " · " + brightness;
+            statusLight.LampOn = dimmed;
+            statusLight.Text = state;
+            statusLight.AccessibleName = state;
         }
 
         void EngineChanged(object sender, EventArgs e)

@@ -60,6 +60,7 @@
     <Compile Include="src\Native.cs" />
     <Compile Include="src\Program.cs" />
     <Compile Include="src\Settings.cs" />
+    <Compile Include="src\StatusLight.cs" />
     <Compile Include="src\Theme.cs" />
     <Compile Include="src\TrayContext.cs" />
   </ItemGroup>

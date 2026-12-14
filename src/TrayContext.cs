@@ -127,7 +127,8 @@ namespace SecondDim
             Log.Write("version " + Application.ProductVersion + " " +
                 Environment.OSVersion.VersionString + " dpi " + Dpi.System(96));
             Log.Write("settings base=" + settings.BasePercent + " dim=" + settings.DimPercent +
-                " idle=" + settings.IdleSeconds + " ramp=" + settings.RampMs);
+                " idle=" + settings.IdleSeconds + " ramp=" + settings.RampMs +
+                " fullscreenOnly=" + settings.FullscreenOnly);
 
             if (!startHidden) ShowForm();
         }

@@ -37,7 +37,7 @@ namespace SecondDim
         }
 
         // Ищет полноэкранное окно на любом мониторе, кроме выбранного.
-        // Окно должно занимать не меньше 95% монитора по ширине и высоте.
+        // Окно должно занимать не меньше 99% монитора по ширине и высоте.
         public bool HasFullscreenOutside(MonitorInfo chosen)
         {
             bool found = false;
@@ -54,6 +54,7 @@ namespace SecondDim
                 string cls = ClassOf(hWnd);
                 if (IsShellClass(cls)) return true;
 
+                if (Native.IsZoomed(hWnd)) return true;
                 if ((Native.GetWindowLong(hWnd, Native.GWL_STYLE) & Native.WS_MAXIMIZE) != 0) return true;
 
                 IntPtr hMon = Native.MonitorFromWindow(hWnd, Native.MONITOR_DEFAULTTONEAREST);
@@ -84,15 +85,16 @@ namespace SecondDim
             int mh = monitor.Bottom - monitor.Top;
             if (mw <= 0 || mh <= 0) return false;
 
-            // Края окна могут быть вложены в монитор не больше чем на 5%.
-            int toleranceX = (int)Math.Floor(mw * 0.05);
-            int toleranceY = (int)Math.Floor(mh * 0.05);
+            // Края окна могут быть вложены в монитор не больше чем на 1%.
+            // Порог исключает окна, развёрнутые на рабочий стол без панели задач.
+            int toleranceX = (int)Math.Floor(mw * 0.01);
+            int toleranceY = (int)Math.Floor(mh * 0.01);
             if (window.Left > monitor.Left + toleranceX || window.Top > monitor.Top + toleranceY ||
                 window.Right < monitor.Right - toleranceX || window.Bottom < monitor.Bottom - toleranceY) return false;
 
             double cw = window.Right - window.Left;
             double ch = window.Bottom - window.Top;
-            return cw * 100.0 >= mw * 95.0 && ch * 100.0 >= mh * 95.0;
+            return cw * 100.0 >= mw * 99.0 && ch * 100.0 >= mh * 99.0;
         }
 
         static bool GetBounds(IntPtr hWnd, out Native.RECT r)

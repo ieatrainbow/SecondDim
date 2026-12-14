@@ -35,6 +35,7 @@ namespace SecondDim.Tests
             TestProgram.Equal(35, s.BasePercent, "default base");
             TestProgram.Equal(15, s.DimPercent, "default dim");
             TestProgram.Equal(120, s.IdleSeconds, "default idle");
+            TestProgram.Equal(true, s.FullscreenOnly, "default fullscreen only");
             TestProgram.Equal(2000, s.RampMs, "default ramp");
             TestProgram.Equal(false, s.Autostart, "default autostart");
             TestProgram.Equal(false, s.StartMinimized, "default start minimized");
@@ -59,13 +60,19 @@ namespace SecondDim.Tests
             TestProgram.Equal(35, s.BasePercent, "partial base");
             TestProgram.Equal(15, s.DimPercent, "partial dim");
             TestProgram.Equal(120, s.IdleSeconds, "partial idle");
+            TestProgram.Equal(true, s.FullscreenOnly, "partial fullscreen only");
             TestProgram.Equal(2000, s.RampMs, "partial ramp");
 
             Settings b = Parse(@"{""BasePercent"":50}");
             TestProgram.Equal(50, b.BasePercent, "partial base value");
             TestProgram.Equal(15, b.DimPercent, "partial base keeps dim");
             TestProgram.Equal(120, b.IdleSeconds, "partial base keeps idle");
+            TestProgram.Equal(true, b.FullscreenOnly, "partial base keeps fullscreen only");
             TestProgram.Equal("ru", b.Language, "partial base keeps language");
+
+            Settings focus = Parse(@"{""FullscreenOnly"":false}");
+            TestProgram.Equal(false, focus.FullscreenOnly, "fullscreen only off");
+            TestProgram.Equal(35, focus.BasePercent, "fullscreen only keeps base");
         }
 
         static void Bounds()
@@ -133,6 +140,7 @@ namespace SecondDim.Tests
             original.BasePercent = 42;
             original.DimPercent = 12;
             original.IdleSeconds = 300;
+            original.FullscreenOnly = false;
             original.RampMs = 1500;
             original.Autostart = true;
             original.StartMinimized = true;
@@ -151,6 +159,7 @@ namespace SecondDim.Tests
                 TestProgram.Equal(original.BasePercent, copy.BasePercent, "round-trip base");
                 TestProgram.Equal(original.DimPercent, copy.DimPercent, "round-trip dim");
                 TestProgram.Equal(original.IdleSeconds, copy.IdleSeconds, "round-trip idle");
+                TestProgram.Equal(original.FullscreenOnly, copy.FullscreenOnly, "round-trip fullscreen only");
                 TestProgram.Equal(original.RampMs, copy.RampMs, "round-trip ramp");
                 TestProgram.Equal(original.Autostart, copy.Autostart, "round-trip autostart");
                 TestProgram.Equal(original.StartMinimized, copy.StartMinimized, "round-trip start minimized");
@@ -177,6 +186,7 @@ namespace SecondDim.Tests
                 original.DimPercent = 12;
                 original.MonitorMaxKey = "MON1";
                 original.MonitorMax = 255;
+                original.FullscreenOnly = false;
                 original.Language = "en";
                 original.SaveTo(path);
 
@@ -188,6 +198,7 @@ namespace SecondDim.Tests
                 TestProgram.Equal(12, copy.DimPercent, "file round-trip dim");
                 TestProgram.Equal("MON1", copy.MonitorMaxKey, "file round-trip max key");
                 TestProgram.Equal(255, copy.MonitorMax, "file round-trip max");
+                TestProgram.Equal(false, copy.FullscreenOnly, "file round-trip fullscreen only");
                 TestProgram.Equal("en", copy.Language, "file round-trip language");
                 TestProgram.Check(!copy.LoadFailed, "file round-trip not failed");
             }

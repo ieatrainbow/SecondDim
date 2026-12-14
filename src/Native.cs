@@ -119,6 +119,8 @@ namespace SecondDim
         [DllImport("user32.dll")]
         public static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")]
+        public static extern bool IsZoomed(IntPtr h);
+        [DllImport("user32.dll")]
         public static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")]
         public static extern bool GetCursorPos(out POINT p);

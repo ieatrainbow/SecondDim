@@ -107,20 +107,32 @@ namespace SecondDim.Tests
         static void DimCondition()
         {
             Func<bool> outside = delegate { return true; };
-            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, outside), "dim when idle");
-            TestProgram.Check(Engine.ShouldDim(false, false, 119999, 120, outside) == false, "dim before idle");
-            TestProgram.Check(Engine.ShouldDim(true, false, 120000, 120, outside) == false, "dim when paused");
-            TestProgram.Check(Engine.ShouldDim(false, true, 120000, 120, outside) == false, "dim with foreground");
-            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, delegate { return false; }) == false,
-                "dim without fullscreen");
+            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, true, outside), "dim when idle");
+            TestProgram.Check(Engine.ShouldDim(false, false, 119999, 120, true, outside) == false, "dim before idle");
+            TestProgram.Check(Engine.ShouldDim(true, false, 120000, 120, true, outside) == false, "dim when paused");
+            TestProgram.Check(Engine.ShouldDim(false, true, 120000, 120, true, outside) == false, "dim with foreground");
+            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, true,
+                delegate { return false; }) == false, "dim without fullscreen");
+
+            TestProgram.Check(Engine.ShouldDim(false, false, 120000, 120, false,
+                delegate { return false; }), "dim without fullscreen option");
+            TestProgram.Check(Engine.ShouldDim(false, false, 119999, 120, false,
+                delegate { return false; }) == false, "fullscreen option off before idle");
+            TestProgram.Check(Engine.ShouldDim(true, false, 120000, 120, false,
+                delegate { return false; }) == false, "fullscreen option off when paused");
 
             bool called = false;
-            Engine.ShouldDim(true, false, 0, 120, delegate
+            Func<bool> track = delegate
             {
                 called = true;
                 return true;
-            });
+            };
+            Engine.ShouldDim(true, false, 0, 120, true, track);
             TestProgram.Check(!called, "fullscreen check skipped when paused");
+
+            called = false;
+            Engine.ShouldDim(false, false, 120000, 120, false, track);
+            TestProgram.Check(!called, "fullscreen check skipped when option is off");
         }
 
         static void FullscreenBounds()
@@ -128,8 +140,10 @@ namespace SecondDim.Tests
             Native.RECT monitor = Rect(0, 0, 1920, 1080);
 
             TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(0, 0, 1920, 1080), monitor), "fullscreen exact");
-            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(48, 27, 1872, 1053), monitor), "fullscreen 95 percent");
-            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(58, 33, 1862, 1047), monitor), "fullscreen below 95 percent");
+            TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(9, 5, 1911, 1075), monitor), "fullscreen 99 percent");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(10, 6, 1910, 1074), monitor), "fullscreen below 99 percent");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(48, 27, 1872, 1053), monitor), "fullscreen work area rejected");
+            TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(0, 0, 1920, 1032), monitor), "fullscreen without taskbar area rejected");
             TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(0, 0, 1000, 1000), monitor), "fullscreen too small");
             TestProgram.Check(ActivityWatcher.CoversMonitor(Rect(1, 0, 1920, 1080), monitor), "fullscreen one pixel offset");
             TestProgram.Check(!ActivityWatcher.CoversMonitor(Rect(200, 0, 1920, 1080), monitor), "fullscreen shifted too far");
