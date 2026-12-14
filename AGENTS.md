@@ -58,6 +58,26 @@ DDC/CI иногда возвращает `-1` при чтении яркости
 - Сообщения на английском, коротко: `Fix brightness restore after pause`.
 - Перед push проверьте `git status` и `git diff`.
 
+## Публикация
+
+1. Выполните `test.cmd` и `build.cmd`.
+2. Проверьте `git status` и `git diff --check`.
+3. Закоммитьте изменения.
+4. Отправьте изменения командой `git push origin main`.
+5. Подтвердите push:
+
+```powershell
+git fetch origin
+$local = git rev-parse HEAD
+$remote = git rev-parse origin/main
+if ($local -ne $remote) { throw "Push not confirmed" }
+git status --short
+```
+
+Хеши должны совпасть. `git status --short` не должен выводить файлы.
+
+6. Проверьте будущие примечания к релизу: `git log --oneline v1.2.2..HEAD`, где `v1.2.2` — последний тег. Отдельного файла CHANGELOG нет. GitHub создаёт примечания через `gh release create ... --generate-notes` из сообщений коммитов. Сообщения должны быть короткими, на английском и понятными без просмотра кода.
+
 ## Релиз
 
 1. Закройте приложение.
