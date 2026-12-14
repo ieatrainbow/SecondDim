@@ -88,7 +88,13 @@ namespace SecondDim
 
         static bool GetBounds(IntPtr hWnd, out Native.RECT r)
         {
-            if (Native.DwmGetFrameBounds(hWnd, Native.DWMWA_EXTENDED_FRAME_BOUNDS, out r, Marshal.SizeOf(typeof(Native.RECT))) == 0) return true;
+            // DWM учитывает невидимые рамки. Если он недоступен, берём обычные границы окна.
+            if (Native.DwmGetFrameBounds(hWnd, Native.DWMWA_EXTENDED_FRAME_BOUNDS, out r, Marshal.SizeOf(typeof(Native.RECT))) == 0 &&
+                r.Right > r.Left && r.Bottom > r.Top)
+            {
+                return true;
+            }
+            if (Native.GetWindowRect(hWnd, out r) && r.Right > r.Left && r.Bottom > r.Top) return true;
             return false;
         }
 
