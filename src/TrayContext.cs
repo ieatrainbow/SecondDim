@@ -148,6 +148,7 @@ namespace SecondDim
         void UpdateTray()
         {
             autoDimItem.Checked = !engine.Paused;
+            testItem.Enabled = engine.HasMonitor;
 
             string tip;
             if (!engine.HasMonitor) tip = Loc.T("tray.tip.off");

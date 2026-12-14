@@ -649,6 +649,8 @@ namespace SecondDim
 
         void UpdateStatus()
         {
+            buttonTest.Enabled = engine.HasMonitor;
+
             string error = engine.LastError;
             if (error != null)
             {

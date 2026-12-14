@@ -33,7 +33,7 @@ All elements are keyboard accessible. Tab moves the focus, arrow keys change sli
 | Status | Normal brightness, dimmed, paused, or monitor not found. The current brightness is shown next to it. A DDC/CI error replaces the state with a message. If the window is hidden, a tray notification appears once per launch |
 | About | The "i" button opens a short description of the app, the version, and the license |
 | RU / EN | Switches the language. The button shows the language it switches to |
-| Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level |
+| Test | Dims to the dimmed level, holds for 2.5 seconds, then restores the base level. The button is unavailable when no monitor is found |
 | Auto-dim | Turns automation on and off. It is on at startup |
 
 The monitor cannot be changed while a brightness transition or test is running.
@@ -44,7 +44,7 @@ Closing the window hides it in the tray. A one-time notification appears on the 
 
 - The "Open settings" item shows the window. Double-clicking the icon does the same.
 - The "Auto-dim" item turns automation on or off. A check mark means automation is on. The state matches the switch in the window.
-- The "Test" item dims the monitor, holds for 2.5 seconds, then restores the base level.
+- The "Test" item dims the monitor, holds for 2.5 seconds, then restores the base level. The item is unavailable when no monitor is found.
 - The "Exit" item closes the app. If the app lowered the brightness, it first restores the base level.
 
 The tray icon tooltip shows the current state: normal brightness, dimmed, paused, or monitor not found.
