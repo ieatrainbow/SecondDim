@@ -53,6 +53,7 @@ namespace SecondDim
         DarkCheckBox checkAutostart;
         DarkCheckBox checkStartMin;
         DarkButton buttonRefresh;
+        DarkButton buttonPause;
         DarkButton buttonTest;
         DarkButton buttonHide;
         DarkButton buttonLang;
@@ -175,6 +176,10 @@ namespace SecondDim
             buttonLang.AutoSize = false;
             buttonLang.Click += delegate { ToggleLanguage(); };
 
+            buttonPause = new DarkButton();
+            buttonPause.SetBounds(0, 312, 96, 30);
+            buttonPause.Click += delegate { TogglePause(); };
+
             buttonTest = new DarkButton();
             buttonTest.SetBounds(0, 312, 150, 30);
             buttonTest.Click += delegate { engine.TestDim(); };
@@ -201,6 +206,7 @@ namespace SecondDim
             Controls.Add(labelStatus);
             Controls.Add(labelHint);
             Controls.Add(buttonLang);
+            Controls.Add(buttonPause);
             Controls.Add(buttonTest);
             Controls.Add(buttonHide);
 
@@ -384,6 +390,11 @@ namespace SecondDim
             if (settings.Autostart) Autostart.Apply(true, settings.StartMinimized);
         }
 
+        void TogglePause()
+        {
+            engine.Paused = !engine.Paused;
+        }
+
         void ToggleLanguage()
         {
             settings.Language = settings.Language == "en" ? "ru" : "en";
@@ -412,6 +423,7 @@ namespace SecondDim
             buttonTest.Text = Loc.T("test.button");
             buttonHide.Text = Loc.T("hide.button");
             labelHint.Text = Loc.T("msg.hint");
+            UpdatePauseButton();
 
             int previous = selectMonitor.SelectedIndex;
             RefreshMonitors();
@@ -433,6 +445,12 @@ namespace SecondDim
             int right = ClientSize.Width - PadLeft;
             buttonHide.Left = right - buttonHide.Width;
             buttonTest.Left = buttonHide.Left - 8 - buttonTest.Width;
+            buttonPause.Left = buttonTest.Left - 8 - buttonPause.Width;
+        }
+
+        void UpdatePauseButton()
+        {
+            buttonPause.Text = Loc.T(engine.Paused ? "resume.button" : "pause.button");
         }
 
         void UpdateStatus()
@@ -458,6 +476,7 @@ namespace SecondDim
                 return;
             }
             UpdateStatus();
+            UpdatePauseButton();
         }
 
         void EngineError(object sender, string key)
